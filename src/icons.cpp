@@ -15,13 +15,6 @@ void drawGlyph(QPainter &p, Glyph glyph, const QColor &ink)
 {
     p.setPen(QPen(ink, 1.8, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
     p.setBrush(Qt::NoBrush);
-    const auto letter = [&](const QRectF &box, const QString &text, int size) {
-        QFont f;
-        f.setPixelSize(size);
-        f.setBold(true);
-        p.setFont(f);
-        p.drawText(box, Qt::AlignCenter, text);
-    };
     switch (glyph) {
     case Glyph::Select:
         p.drawPolygon(QPolygonF{{4, 4}, {9.5, 19}, {11.8, 11.8}, {19, 9.5}});
@@ -57,7 +50,7 @@ void drawGlyph(QPainter &p, Glyph glyph, const QColor &ink)
         break;
     case Glyph::Number:
         p.drawEllipse(QRectF(3, 3, 18, 18));
-        letter(QRectF(3, 3, 18, 18), QStringLiteral("1"), 12);
+        p.drawPolyline(QPolygonF{{10.4, 9.4}, {12.8, 7.7}, {12.8, 16.3}});
         break;
     case Glyph::Mosaic:
         p.drawRect(QRectF(4, 4, 16, 16));

@@ -52,6 +52,7 @@ QPalette paletteFor(const Scheme &s)
 
 QString styleSheetFor(const Scheme &s)
 {
+    // button-layout 0 is the Windows order. Linux desktops would each use their own.
     return QStringLiteral(R"(
 QToolBar { background: %surface; border: none; border-bottom: 1px solid %border; padding: 4px 6px; spacing: 2px; }
 QToolBar#toolBar { border-bottom: none; border-right: 1px solid %border; padding: 6px 4px; }
@@ -64,6 +65,7 @@ QToolBar QToolButton#qt_toolbar_ext_button { border: none; padding: 0; }
 QMenuBar { background: %surface; border: none; padding: 2px 4px; }
 QMenuBar::item { background: transparent; border-radius: 4px; padding: 4px 8px; }
 QMenuBar::item:selected { background: %hover; }
+QMessageBox, QDialogButtonBox { button-layout: 0; }
 QStatusBar { background: %surface; border-top: 1px solid %border; }
 QStatusBar::item { border: none; }
 QStatusBar QLabel { color: %muted; padding: 2px 8px; }

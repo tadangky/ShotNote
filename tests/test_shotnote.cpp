@@ -8,11 +8,15 @@
 
 #include <QAbstractButton>
 #include <QAction>
+#include <QDialogButtonBox>
 #include <QElapsedTimer>
 #include <QFileDialog>
 #include <QMessageBox>
+#include <QPainter>
 #include <QPlainTextEdit>
 #include <QPointer>
+#include <QProxyStyle>
+#include <QPushButton>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QSpinBox>
@@ -43,6 +47,20 @@ void drag(QWidget *w, QPoint from, QPoint to)
     QTest::mouseMove(w, to);
     QTest::mouseRelease(w, Qt::LeftButton, {}, to);
 }
+
+// Orders dialog buttons the way GNOME does, on any system.
+class GnomeButtonStyle : public QProxyStyle
+{
+public:
+    GnomeButtonStyle() : QProxyStyle(QStringLiteral("Fusion")) {}
+
+    int styleHint(StyleHint hint, const QStyleOption *option, const QWidget *widget,
+                  QStyleHintReturn *data) const override
+    {
+        return hint == SH_DialogButtonLayout ? int(QDialogButtonBox::GnomeLayout)
+                                             : QProxyStyle::styleHint(hint, option, widget, data);
+    }
+};
 
 class FakeCapturer : public ScreenCapturer
 {
@@ -179,6 +197,38 @@ private slots:
         QCOMPARE(doc.undoStack()->count(), steps + 1);
         doc.undoStack()->undo();
         QCOMPARE(doc.state().items.first().width, 4);
+    }
+
+    void numbersAreCentered_data()
+    {
+        QTest::addColumn<int>("number");
+        for (int number : {1, 4, 7, 10})
+            QTest::addRow("%d", number) << number;
+    }
+
+    void numbersAreCentered()
+    {
+        QFETCH(int, number);
+        Annotation a;
+        a.kind = Tool::Number;
+        a.points = {QPointF(150, 150)};
+        a.color = Qt::red;
+        a.fontSize = 100; // radius 80
+        a.number = number;
+        QImage image = whiteImage(300, 300);
+        QPainter p(&image);
+        a.paint(p, image);
+        p.end();
+        QRect ink; // the white digits; the ring around them is farther out
+        for (int y = 0; y < image.height(); ++y) {
+            for (int x = 0; x < image.width(); ++x) {
+                if (QLineF(x, y, 150, 150).length() < 72 && qGreen(image.pixel(x, y)) > 128)
+                    ink |= QRect(x, y, 1, 1);
+            }
+        }
+        const QPointF offset = QRectF(ink).center() - QPointF(150, 150);
+        QVERIFY2(qAbs(offset.x()) <= 1.5 && qAbs(offset.y()) <= 1.5,
+                 qPrintable(QStringLiteral("off by %1, %2").arg(offset.x()).arg(offset.y())));
     }
 
     void numbersCountUp()
@@ -354,6 +404,27 @@ private slots:
         QVERIFY(window.isVisible());
         QCOMPARE(window.document()->image().size(), QSize(400, 300));
         QCOMPARE(questions, 1);
+    }
+
+    void buttonOrderIsTheSameEverywhere()
+    {
+        const QPalette old = QApplication::palette();
+        const QString oldStyle = QApplication::style()->name();
+        QApplication::setStyle(new GnomeButtonStyle);
+        Theme::apply(false);
+        const auto restore = qScopeGuard([&] {
+            qApp->setStyleSheet({});
+            QApplication::setStyle(oldStyle);
+            QApplication::setPalette(old);
+        });
+        QMessageBox box;
+        const auto *save = box.addButton(QStringLiteral("Save"), QMessageBox::AcceptRole);
+        const auto *discard = box.addButton(QStringLiteral("Discard"), QMessageBox::DestructiveRole);
+        const auto *cancel = box.addButton(QStringLiteral("Cancel"), QMessageBox::RejectRole);
+        box.show();
+        QCoreApplication::processEvents();
+        QVERIFY(save->x() < discard->x());
+        QVERIFY(discard->x() < cancel->x());
     }
 
     void closingAnEmptyWindowDoesNotAsk()

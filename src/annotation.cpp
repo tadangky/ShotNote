@@ -203,8 +203,11 @@ void Annotation::paint(QPainter &p, const QImage &base) const
         p.setPen(QPen(ink, qMax(1.0, fontSize / 14.0)));
         p.setBrush(color);
         p.drawEllipse(bounds());
-        p.setFont(font());
-        p.drawText(bounds(), Qt::AlignCenter | Qt::TextDontClip, QString::number(number));
+        // Centered by its shape: fonts leave uneven space around a digit, most of all "1".
+        QPainterPath digits;
+        digits.addText(0, 0, font(), QString::number(number));
+        digits.translate(points.first() - digits.boundingRect().center());
+        p.fillPath(digits, ink);
         break;
     }
     case Tool::Select:
