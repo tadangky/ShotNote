@@ -25,7 +25,12 @@ Press `Print Screen`, drag over an area, then mark it up with arrows, circles an
 | --- | --- |
 | Windows 10 | Built and tested |
 | Windows 11 | Not tested yet |
-| macOS, Linux (X11 and Wayland) | Code is in place, but not built or tested there yet |
+| Linux, X11 | Built and tested on Ubuntu 24.04 (GNOME, NVIDIA, two screens) |
+| Linux, Wayland | Code is in place, but not tested yet |
+| macOS | Code is in place, but not built or tested yet |
+
+On Linux, `scripts/app.sh package` currently leaves out Qt's Wayland platform plugin, so use the copy in `dist`
+on X11 only. On Wayland, run the app from `build`.
 
 ## Usage
 
@@ -72,6 +77,17 @@ system settings. If the app is already running, the command is passed to it.
 shotnote --region   # select an area
 shotnote --screen   # take the screen with the pointer
 ```
+
+On Linux with GNOME (Ubuntu's default), a script can bind `Print Screen` to area selection. Run it as your
+normal user, without `sudo`:
+
+```sh
+scripts/app.sh shortcut on    # Print Screen selects an area with ShotNote
+scripts/app.sh shortcut off   # give the key back to GNOME's screenshot tool
+```
+
+It starts the copy in `build`, so run `shortcut on` again after moving the source folder, and `shortcut off`
+before deleting it. `Shift+PrintScreen` and `Alt+PrintScreen` keep their GNOME functions.
 
 macOS also needs the Screen Recording permission for the app.
 

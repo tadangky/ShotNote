@@ -8,7 +8,13 @@
 
 ![Kéo để chọn vùng cần chụp](docs/images/select-area.png)
 
-Mới được dựng và kiểm tra trên Windows 10. Mã cho macOS và Linux đã có nhưng chưa được dựng thử trên hai hệ đó.
+- **Windows 10:** đã dựng và kiểm tra.
+- **Linux, X11:** đã dựng và kiểm tra trên Ubuntu 24.04 (GNOME, NVIDIA, hai màn hình).
+- **Linux, Wayland:** đã có mã nhưng chưa kiểm tra.
+- **macOS:** đã có mã nhưng chưa dựng thử.
+
+Trên Linux, `scripts/app.sh package` hiện chưa kèm plugin Wayland của Qt, nên chỉ dùng bản trong `dist` trên X11.
+Trên Wayland, hãy chạy ứng dụng từ thư mục `build`.
 
 ## Sử dụng
 
@@ -53,6 +59,17 @@ Bàn phím (Windows 10: Cài đặt > Dễ truy cập > Bàn phím), rồi khở
 Ứng dụng chỉ tự đăng ký phím tắt trên Windows. Ở hệ khác, gán phím (ví dụ `Print` trên Linux) trong cài đặt
 của hệ điều hành cho lệnh `shotnote --region` hoặc `shotnote --screen`. Nếu ứng dụng đang chạy, lệnh được chuyển
 tới bản đang chạy.
+
+Trên Linux dùng GNOME (mặc định của Ubuntu), có sẵn script gán phím `Print Screen` để chọn vùng. Chạy bằng tài
+khoản thường, không dùng `sudo`:
+
+```sh
+scripts/app.sh shortcut on    # Print Screen chọn vùng bằng ShotNote
+scripts/app.sh shortcut off   # trả phím lại cho công cụ chụp của GNOME
+```
+
+Phím mở bản trong `build`, nên hãy chạy lại `shortcut on` sau khi chuyển thư mục mã nguồn, và chạy `shortcut off`
+trước khi xóa thư mục. `Shift+PrintScreen` và `Alt+PrintScreen` vẫn giữ chức năng của GNOME.
 
 ## Dựng
 

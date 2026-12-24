@@ -17,6 +17,8 @@ Usage: scripts/app.sh <command>
   test               Build and run the tests
   package            Build and create a standalone copy in dist/
   clean              Delete build/ and dist/
+  shortcut on|off    Linux with GNOME: make Print Screen select an area, or
+                     give the key back to GNOME
 
 Environment:
   QT_DIR             Qt kit, e.g. ~/Qt/6.12.0/gcc_64 or ~/Qt/6.12.0/macos
@@ -85,6 +87,92 @@ do_build() {
     cmake --build "$build" --parallel "$jobs"
 }
 
+# The Print Screen key on GNOME. The settings belong to the current user.
+media_keys=org.gnome.settings-daemon.plugins.media-keys
+bindings_dir=/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings
+our_binding="$bindings_dir/shotnote/"
+# Which GNOME shortcuts gave up the key, so that "off" can restore them.
+taken_keys="${XDG_STATE_HOME:-$HOME/.local/state}/shotnote/print-screen-taken"
+
+# These edit a list as gsettings prints it, such as ['a', 'b'].
+list_add() {
+    case "$1" in
+        *"'$2'"*) echo "$1" ;;
+        "[]" | "@as []") echo "['$2']" ;;
+        *) echo "${1%]}, '$2']" ;;
+    esac
+}
+
+list_remove() {
+    local list="$1" item="'$2'"
+    list="${list//"$item, "/}"
+    list="${list//", $item"/}"
+    echo "${list//"$item"/}"
+}
+
+need_gnome() {
+    [ "$(uname -s)" = Linux ] || die "this command is for Linux only."
+    case "${XDG_CURRENT_DESKTOP:-}" in
+        *GNOME*) ;;
+        *) die "this is not a GNOME session. Bind Print Screen in your system settings to:
+  $exe --region" ;;
+    esac
+    command -v gsettings >/dev/null || die "gsettings was not found."
+}
+
+shortcut_on() {
+    need_gnome
+    case "$exe" in
+        *[\'\"\\]*) die "the path must not contain quotes or backslashes: $exe" ;;
+    esac
+    [ -x "$exe" ] || do_build
+
+    local bindings path binding schema key value
+    bindings="$(gsettings get "$media_keys" custom-keybindings)"
+    for path in $(echo "$bindings" | grep -o "/[^']*" || true); do
+        [ "$path" != "$our_binding" ] || continue
+        binding="$(gsettings get "$media_keys.custom-keybinding:$path" binding)"
+        [ "$binding" != "'Print'" ] || die "Print Screen is already used by your custom shortcut \
+$(gsettings get "$media_keys.custom-keybinding:$path" name). Remove it in Settings > Keyboard first."
+    done
+
+    # GNOME 42 and newer use the first one, older versions the second.
+    while read -r schema key; do
+        value="$(gsettings get "$schema" "$key" 2>/dev/null || true)"
+        case "$value" in
+            "["*"'Print'"*)
+                mkdir -p "$(dirname "$taken_keys")"
+                echo "$schema $key" >>"$taken_keys"
+                gsettings set "$schema" "$key" "$(list_remove "$value" Print)"
+                ;;
+        esac
+    done <<EOF
+org.gnome.shell.keybindings show-screenshot-ui
+$media_keys screenshot
+EOF
+
+    gsettings set "$media_keys.custom-keybinding:$our_binding" name "'ShotNote'"
+    gsettings set "$media_keys.custom-keybinding:$our_binding" command "\"'$exe' --region\""
+    gsettings set "$media_keys.custom-keybinding:$our_binding" binding "'Print'"
+    gsettings set "$media_keys" custom-keybindings "$(list_add "$bindings" "$our_binding")"
+    echo "Print Screen now runs: $exe --region"
+}
+
+shortcut_off() {
+    need_gnome
+    local bindings schema key
+    bindings="$(gsettings get "$media_keys" custom-keybindings)"
+    gsettings set "$media_keys" custom-keybindings "$(list_remove "$bindings" "$our_binding")"
+    gsettings reset-recursively "$media_keys.custom-keybinding:$our_binding"
+    if [ -f "$taken_keys" ]; then
+        while read -r schema key; do
+            gsettings set "$schema" "$key" "$(list_add "$(gsettings get "$schema" "$key")" Print)"
+        done <"$taken_keys"
+        rm "$taken_keys"
+    fi
+    echo "Print Screen no longer starts ShotNote."
+}
+
 command="${1:-build}"
 [ $# -eq 0 ] || shift
 
@@ -104,6 +192,13 @@ case "$command" in
         echo "Package: $dist"
         ;;
     clean) rm -rf "$build" "$dist" ;;
+    shortcut)
+        case "${1:-}" in
+            on) shortcut_on ;;
+            off) shortcut_off ;;
+            *) die "use: scripts/app.sh shortcut on|off" ;;
+        esac
+        ;;
     help | -h | --help) usage ;;
     *)
         usage >&2
