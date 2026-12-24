@@ -5,8 +5,10 @@
 #include "mainwindow.h"
 #include "regionselector.h"
 
+#include <QAbstractButton>
 #include <QAction>
 #include <QElapsedTimer>
+#include <QFileDialog>
 #include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QPointer>
@@ -15,6 +17,7 @@
 #include <QSpinBox>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTimer>
 #include <QTranslator>
 #include <QWindow>
 
@@ -64,6 +67,7 @@ private slots:
     void initTestCase()
     {
         QVERIFY(m_dir.isValid());
+        QApplication::setAttribute(Qt::AA_DontUseNativeDialogs); // tests must reach their buttons
         QSettings::setDefaultFormat(QSettings::IniFormat);
         QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, m_dir.path());
     }
@@ -299,11 +303,71 @@ private slots:
         QCOMPARE(window.document()->state().items.size(), 1); // nothing lost
     }
 
+    void closingAsksToSave_data()
+    {
+        QTest::addColumn<QMessageBox::ButtonRole>("answer");
+        QTest::addColumn<bool>("closes");
+        QTest::newRow("cancel") << QMessageBox::RejectRole << false;
+        QTest::newRow("discard") << QMessageBox::DestructiveRole << true;
+        QTest::newRow("save, then cancel the file dialog") << QMessageBox::AcceptRole << false;
+    }
+
+    void closingAsksToSave()
+    {
+        QFETCH(QMessageBox::ButtonRole, answer);
+        QFETCH(bool, closes);
+        FakeCapturer capturer;
+        MainWindow window(&capturer);
+        window.show();
+        window.setImage(whiteImage()); // no annotations
+        int questions = 0;
+        int fileDialogs = 0;
+        QTimer user;
+        connect(&user, &QTimer::timeout, this, [&] {
+            QWidget *dialog = QApplication::activeModalWidget();
+            if (auto *box = qobject_cast<QMessageBox *>(dialog)) {
+                ++questions;
+                for (QAbstractButton *button : box->buttons()) {
+                    if (box->buttonRole(button) == answer)
+                        button->click();
+                }
+            } else if (auto *files = qobject_cast<QFileDialog *>(dialog)) {
+                ++fileDialogs;
+                files->reject();
+            }
+        });
+        user.start(20);
+        QCOMPARE(window.close(), closes);
+        QCOMPARE(questions, 1);
+        QCOMPARE(fileDialogs, answer == QMessageBox::AcceptRole ? 1 : 0);
+        QCOMPARE(window.isVisible(), !closes);
+        QCOMPARE(window.document()->isEmpty(), closes);
+        if (!closes)
+            return;
+
+        // Still there for the next capture, and nothing is left to ask about.
+        QSignalSpy finished(&window, &MainWindow::captureFinished);
+        window.capture(CaptureMode::Screen);
+        QVERIFY(finished.wait());
+        QVERIFY(window.isVisible());
+        QCOMPARE(window.document()->image().size(), QSize(400, 300));
+        QCOMPARE(questions, 1);
+    }
+
+    void closingAnEmptyWindowDoesNotAsk()
+    {
+        FakeCapturer capturer;
+        MainWindow window(&capturer);
+        window.show();
+        QVERIFY(window.close());
+        QVERIFY(!window.isVisible());
+    }
+
     // Flashes the overlay on the real screen and prints how long it took.
     void overlayAppearsQuickly_data()
     {
         QTest::addColumn<bool>("windowOpen");
-        QTest::newRow("in tray") << false;
+        QTest::newRow("in background") << false;
         QTest::newRow("window open") << true;
     }
 

@@ -12,7 +12,6 @@ class QActionGroup;
 class QLabel;
 class QScrollArea;
 class QSpinBox;
-class QSystemTrayIcon;
 
 enum class CaptureMode { Region, Screen };
 
@@ -26,13 +25,11 @@ public:
     Document *document() const { return m_doc; }
     Canvas *canvas() const { return m_canvas; }
 
-    void showTrayIcon();
     // Starts at once; the shortcuts use this. Only our own window is waited for.
     void capture(CaptureMode mode, int delayMs = 0);
     void showWindow();
-    void startHidden(); // minimized when there is no tray to open it from
     void setImage(const QImage &image);
-    void quit(); // asks about unsaved annotations first
+    void quit(); // asks about an unsaved image first; closing only hides the window
     void notify(const QString &message, int timeoutMs = 5000); // 0 keeps it visible
 
     // Writes the whole file or leaves an existing one untouched.
@@ -62,7 +59,9 @@ private:
     void onCaptured(const QList<ScreenShot> &shots);
     void endCapture(const QImage &image);
 
-    bool confirmDiscard();
+    bool confirmDiscard(); // before another image replaces this one
+    bool confirmClose();
+    bool askToSave(const QString &title, const QString &question);
     bool save();
     void open();
     void paste();
@@ -82,10 +81,10 @@ private:
     QSpinBox *m_fontSize = nullptr;
     QSpinBox *m_delay = nullptr;
     QLabel *m_info = nullptr;
-    QSystemTrayIcon *m_tray = nullptr;
 
     Autostart m_autostart;
     CaptureMode m_mode = CaptureMode::Region;
+    bool m_imageSaved = false; // opened from a file or saved to one
     bool m_capturing = false;
     bool m_wasVisible = false;
 };

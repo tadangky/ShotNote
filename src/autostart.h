@@ -2,7 +2,7 @@
 
 #include <QString>
 
-// Starts the app hidden in the tray when the user logs in. No admin rights:
+// Starts the app in the background when the user logs in. No admin rights:
 // a Run entry on Windows, a launch agent on macOS, an autostart file on Linux.
 class Autostart
 {

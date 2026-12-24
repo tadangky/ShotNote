@@ -20,7 +20,7 @@ Trên Wayland, hãy chạy ứng dụng từ thư mục `build`.
 
 | Việc cần làm | Cách làm |
 | --- | --- |
-| Chụp một vùng | `PrintScreen` hoặc `Ctrl+PrintScreen` (Windows, ở mọi nơi), `Ctrl+N`, menu khay hệ thống |
+| Chụp một vùng | `PrintScreen` hoặc `Ctrl+PrintScreen` (Windows, ở mọi nơi), `Ctrl+N` |
 | Chụp màn hình có con trỏ | `Ctrl+Shift+N` hoặc `Ctrl+Shift+PrintScreen` (Windows, ở mọi nơi) |
 | Hoàn tác / Làm lại | `Ctrl+Z` / `Ctrl+Y` hoặc `Ctrl+Shift+Z` |
 | Lưu / Sao chép / Dán ảnh | `Ctrl+S` / `Ctrl+C` / `Ctrl+V` |
@@ -31,12 +31,14 @@ Phím công cụ: `V` chọn, `A` mũi tên, `L` đường thẳng, `R` chữ nh
 `H` đánh dấu, `T` ghi chú, `N` đánh số, `M` làm mờ, `C` cắt ảnh. Giữ `Shift` khi vẽ để có hình tròn,
 hình vuông hoặc góc 45°.
 
-Khi có khay hệ thống, đóng cửa sổ chỉ ẩn ứng dụng; thoát bằng menu của biểu tượng khay.
+Khi đóng cửa sổ, ứng dụng hỏi có lưu ảnh chưa lưu không, rồi tiếp tục chạy ngầm để nhận phím tắt. Ứng dụng
+không có biểu tượng ở khay hệ thống: mở lại ứng dụng để hiện cửa sổ. Muốn tắt hẳn, dùng Tệp > Thoát (`Ctrl+Q`)
+hoặc chạy `shotnote --quit`.
 
 ### Khởi động cùng máy tính
 
-Bật **Khởi động cùng máy tính** trong menu Tệp hoặc menu của biểu tượng khay (mặc định tắt). Sau khi đăng
-nhập, ứng dụng chạy ẩn ở khay (`shotnote --tray`). Không cần quyền quản trị; thiết lập chỉ áp dụng cho
+Bật **Khởi động cùng máy tính** trong menu Tệp (mặc định tắt). Sau khi đăng
+nhập, ứng dụng chạy ngầm (`shotnote --tray`). Không cần quyền quản trị; thiết lập chỉ áp dụng cho
 tài khoản hiện tại và cho đúng bản đang mở: nếu chuyển thư mục ứng dụng, hãy bật lại. Trước khi xóa ứng dụng,
 hãy tắt mục này.
 
@@ -48,7 +50,7 @@ hãy tắt mục này.
 
 ### Phím Print Screen trên Windows
 
-Phím chỉ hoạt động khi ứng dụng đang chạy (kể cả khi ẩn ở khay hệ thống). Vùng chọn hiện ra ngay, không
+Phím chỉ hoạt động khi ứng dụng đang chạy (kể cả khi chạy ngầm). Vùng chọn hiện ra ngay, không
 theo thời gian hẹn giờ; nếu ảnh cũ có chú thích chưa lưu, ứng dụng hỏi sau khi chụp xong. Trong lúc ứng dụng
 chạy, `PrintScreen` không còn chép màn hình vào bộ nhớ tạm như mặc định của Windows; `Alt+PrintScreen` không
 đổi. Nếu bấm phím mà Windows mở công cụ cắt ảnh của nó, tắt tùy chọn dùng phím Print Screen cho công cụ đó trong Cài đặt > Trợ năng >
@@ -89,9 +91,9 @@ cd ShotNote
 | Đóng gói vào `dist` | `scripts\app.cmd package` | `scripts/app.sh package` |
 | Xóa `build` và `dist` | `scripts\app.cmd clean` | `scripts/app.sh clean` |
 
-`run` không dựng lại khi đã có bản dựng; sau khi sửa mã, chạy `build` trước. Trên Windows, thoát ứng dụng
-từ khay hệ thống trước khi dựng lại vì file đang chạy bị khóa. Riêng `package` tự đóng ứng dụng đang mở (bằng
-`shotnote --quit`); nếu còn chú thích chưa lưu, ứng dụng sẽ hỏi trước khi thoát.
+`run` không dựng lại khi đã có bản dựng; sau khi sửa mã, chạy `build` trước. Trên Windows, thoát hẳn ứng dụng
+(Tệp > Thoát) trước khi dựng lại vì file đang chạy bị khóa. Riêng `package` tự đóng ứng dụng đang mở (bằng
+`shotnote --quit`); nếu còn ảnh chưa lưu, ứng dụng sẽ hỏi trước khi thoát.
 
 Script tự tìm bản Qt mới nhất trong `C:\Qt` hoặc `~/Qt` (macOS tìm thêm Homebrew, Linux tìm thêm Qt của hệ
 thống). Đặt `QT_DIR` để chọn bản khác, `BUILD_TYPE=Debug` để dựng bản gỡ lỗi. Bộ Qt MSVC cần chạy từ

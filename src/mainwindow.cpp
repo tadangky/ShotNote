@@ -27,7 +27,6 @@
 #include <QSpinBox>
 #include <QStandardPaths>
 #include <QStatusBar>
-#include <QSystemTrayIcon>
 #include <QTimer>
 #include <QToolBar>
 
@@ -317,29 +316,6 @@ void MainWindow::updateActions()
                            : QString());
 }
 
-void MainWindow::showTrayIcon()
-{
-    if (!QSystemTrayIcon::isSystemTrayAvailable())
-        return;
-    m_tray = new QSystemTrayIcon(windowIcon(), this);
-    m_tray->setToolTip(QStringLiteral("ShotNote"));
-    auto *menu = new QMenu(this);
-    menu->addAction(tr("Capture area"), this, [this] { captureFromMenu(CaptureMode::Region); });
-    menu->addAction(tr("Capture screen"), this, [this] { captureFromMenu(CaptureMode::Screen); });
-    menu->addSeparator();
-    menu->addAction(tr("Show window"), this, &MainWindow::showWindow);
-    menu->addAction(m_autostartAction);
-    connect(menu, &QMenu::aboutToShow, this,
-            [this] { m_autostartAction->setChecked(m_autostart.isEnabled()); });
-    menu->addAction(tr("Quit"), this, &MainWindow::quit);
-    m_tray->setContextMenu(menu);
-    connect(m_tray, &QSystemTrayIcon::activated, this, [this](QSystemTrayIcon::ActivationReason r) {
-        if (r == QSystemTrayIcon::Trigger)
-            showWindow();
-    });
-    m_tray->show();
-}
-
 void MainWindow::setAutostart(bool enabled)
 {
     QString error;
@@ -366,12 +342,6 @@ void MainWindow::showAbout()
                  tr("Source code on GitHub")));
     box->addButton(tr("Close"), QMessageBox::RejectRole);
     box->open();
-}
-
-void MainWindow::startHidden()
-{
-    if (!m_tray)
-        showMinimized();
 }
 
 void MainWindow::notify(const QString &message, int timeoutMs)
@@ -440,6 +410,7 @@ void MainWindow::endCapture(const QImage &image)
 void MainWindow::setImage(const QImage &image)
 {
     m_doc->setImage(image);
+    m_imageSaved = false;
     if (m_canvas->tool() == Tool::Crop || m_canvas->tool() == Tool::Select)
         selectTool(Tool::Arrow);
     zoomToFit();
@@ -458,11 +429,25 @@ void MainWindow::zoomToFit()
 
 bool MainWindow::confirmDiscard()
 {
-    if (m_doc->undoStack()->isClean())
+    return m_doc->undoStack()->isClean()
+        || askToSave(tr("Unsaved annotations"), tr("Save the annotated image first?"));
+}
+
+bool MainWindow::confirmClose()
+{
+    if (m_capturing || QApplication::activeModalWidget())
+        return false;
+    m_canvas->commitText();
+    // Unlike a new capture, closing also asks about a picture without annotations.
+    if (m_doc->isEmpty() || (m_imageSaved && m_doc->undoStack()->isClean()))
         return true;
+    return askToSave(tr("Unsaved image"), tr("Save the image before closing?"));
+}
+
+bool MainWindow::askToSave(const QString &title, const QString &question)
+{
     showWindow();
-    QMessageBox box(QMessageBox::Question, tr("Unsaved annotations"),
-                    tr("Save the annotated image first?"), QMessageBox::NoButton, this);
+    QMessageBox box(QMessageBox::Question, title, question, QMessageBox::NoButton, this);
     QPushButton *saveButton = box.addButton(tr("Save"), QMessageBox::AcceptRole);
     QPushButton *discard = box.addButton(tr("Discard"), QMessageBox::DestructiveRole);
     box.setEscapeButton(box.addButton(tr("Cancel"), QMessageBox::RejectRole));
@@ -523,6 +508,7 @@ bool MainWindow::save()
     }
     settings.setValue(dirKey, QFileInfo(path).absolutePath());
     m_doc->undoStack()->setClean();
+    m_imageSaved = true;
     notify(tr("Saved to %1").arg(QDir::toNativeSeparators(path)));
     return true;
 }
@@ -549,10 +535,12 @@ void MainWindow::open()
     QImageReader reader(path);
     reader.setAutoTransform(true);
     const QImage image = reader.read();
-    if (image.isNull())
+    if (image.isNull()) {
         QMessageBox::warning(this, tr("Open failed"), reader.errorString());
-    else
+    } else {
         setImage(image);
+        m_imageSaved = true;
+    }
 }
 
 void MainWindow::paste()
@@ -569,10 +557,7 @@ void MainWindow::paste()
 
 void MainWindow::quit()
 {
-    if (m_capturing || QApplication::activeModalWidget())
-        return;
-    m_canvas->commitText();
-    if (confirmDiscard())
+    if (confirmClose())
         QApplication::exit();
 }
 
@@ -591,12 +576,11 @@ bool MainWindow::eventFilter(QObject *watched, QEvent *event)
 
 void MainWindow::closeEvent(QCloseEvent *event)
 {
-    if (m_tray) { // stays available for the shortcuts, with the image kept
-        event->accept();
-        m_tray->showMessage(QStringLiteral("ShotNote"),
-                            tr("Still running here. Use the menu of this icon to quit."));
+    // Only the window goes away: the app keeps running for the shortcuts.
+    if (!confirmClose()) {
+        event->ignore();
         return;
     }
-    event->ignore();
-    quit();
+    m_doc->setImage({});
+    event->accept();
 }

@@ -111,7 +111,7 @@ function Close-App($folder) {
 
 # Windows locks a running exe.
 function Assert-NotRunning($folder) {
-    if (Get-RunningApp $folder) { throw "The app is running from $folder. Quit it from its tray icon, then try again." }
+    if (Get-RunningApp $folder) { throw "The app is running from $folder. Quit it with File > Quit or shotnote.exe --quit, then try again." }
 }
 
 function Invoke-Build {

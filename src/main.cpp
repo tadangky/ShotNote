@@ -56,7 +56,7 @@ int main(int argc, char *argv[])
     QApplication::setApplicationName(QStringLiteral("shotnote"));
     QApplication::setApplicationVersion(QStringLiteral(APP_VERSION));
     QApplication::setWindowIcon(appIcon());
-    QApplication::setQuitOnLastWindowClosed(false); // the window hides while capturing
+    QApplication::setQuitOnLastWindowClosed(false); // keeps running without a window
 
     QTranslator translator;
     if (translator.load(QLocale(), QStringLiteral("shotnote"), QStringLiteral("_"),
@@ -73,8 +73,9 @@ int main(int argc, char *argv[])
                                     QCoreApplication::translate("main", "Capture the current screen."));
     const QCommandLineOption quit(QStringLiteral("quit"),
                                   QCoreApplication::translate("main", "Quit the running app."));
+    // Named after a tray icon the app no longer has: existing login entries use it.
     const QCommandLineOption tray(QStringLiteral("tray"),
-                                  QCoreApplication::translate("main", "Start hidden in the system tray."));
+                                  QCoreApplication::translate("main", "Start in the background, without a window."));
     parser.addOptions({region, screen, quit, tray});
     parser.process(app);
     const QByteArray command = parser.isSet(quit) ? "quit"
@@ -86,9 +87,6 @@ int main(int argc, char *argv[])
 
     ScreenCapturer capturer;
     MainWindow window(&capturer);
-    window.showTrayIcon();
-    if (command == "tray")
-        window.startHidden();
 
     QLocalServer server;
     server.setSocketOptions(QLocalServer::UserAccessOption);

@@ -14,7 +14,7 @@ Press `Print Screen`, drag over an area, then mark it up with arrows, circles an
 - **Pixelate** or **crop** parts of the image.
 - **Undo and redo** every edit, including crops. Annotations stay editable: move, resize, recolor or delete them.
 - **Save** as PNG or JPEG, **copy** to the clipboard, and **open** or **paste** existing images.
-- **Runs in the system tray** and can start with the computer.
+- **Runs in the background**, without a tray icon, and can start with the computer.
 - **English and Vietnamese** interface, chosen from the system language.
 
 ![Dragging over part of the screen to select it, with the size shown in pixels](docs/images/select-area.png)
@@ -36,7 +36,7 @@ on X11 only. On Wayland, run the app from `build`.
 
 | Task | How |
 | --- | --- |
-| Capture an area | `PrintScreen` or `Ctrl+PrintScreen` (Windows, from anywhere), `Ctrl+N`, or the tray menu |
+| Capture an area | `PrintScreen` or `Ctrl+PrintScreen` (Windows, from anywhere) or `Ctrl+N` |
 | Capture the screen with the pointer | `Ctrl+Shift+PrintScreen` (Windows, from anywhere) or `Ctrl+Shift+N` |
 | Undo / Redo | `Ctrl+Z` / `Ctrl+Y` or `Ctrl+Shift+Z` |
 | Save / Copy / Paste image | `Ctrl+S` / `Ctrl+C` / `Ctrl+V` |
@@ -56,14 +56,16 @@ While selecting an area, click without dragging to take the whole screen, or pre
 
 Hold `Shift` while drawing for circles, squares and 45° lines.
 
-When a system tray is available, closing the window only hides the app. Quit from the tray menu.
+Closing the window asks whether to save an unsaved image, then leaves the app running in the background, ready
+for the shortcuts. There is no tray icon: start the app again to open the window. To stop the app, use
+File > Quit (`Ctrl+Q`) or run `shotnote --quit`.
 
 > **Sensitive data:** pixelating averages whole blocks, so the original pixels are not in the exported
 > image, but large text can still be guessed. Crop out passwords and similar data instead.
 
 ### Print Screen on Windows
 
-The key works while the app is running, including when it is hidden in the tray. During that time
+The key works while the app is running, including in the background. During that time
 `PrintScreen` no longer copies the screen to the clipboard; `Alt+PrintScreen` is unchanged. If Windows opens
 its own snipping tool instead, turn off its Print Screen option in Settings > Accessibility > Keyboard
 (Windows 10: Settings > Ease of Access > Keyboard), then restart the app.
@@ -93,8 +95,8 @@ macOS also needs the Screen Recording permission for the app.
 
 ### Start with the computer
 
-Turn on **Start with the computer** in the File menu or the tray menu. It is off by default, needs no admin
-rights, and starts the app hidden in the tray. It applies to the current user and to the copy of the app you
+Turn on **Start with the computer** in the File menu. It is off by default, needs no admin
+rights, and starts the app in the background. It applies to the current user and to the copy of the app you
 turned it on from, so turn it on again after moving the app, and turn it off before deleting it.
 
 | System | Stored in |
@@ -125,8 +127,8 @@ cd ShotNote
   another kit and `BUILD_TYPE=Debug` for a debug build.
 - MSVC kits need a Developer PowerShell.
 - `run` does not rebuild an existing build. Run `build` after changing the code.
-- Windows locks a running executable. `package` closes the running app first, and the app asks about unsaved
-  annotations. For `build`, quit it from the tray yourself.
+- Windows locks a running executable. `package` closes the running app first, and the app asks about an
+  unsaved image. For `build`, quit it yourself with File > Quit or `shotnote --quit`.
 - Run `clean` after changing `QT_DIR` or `WITH_PORTAL`.
 
 On Debian or Ubuntu, install the dependencies with:
