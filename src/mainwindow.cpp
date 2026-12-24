@@ -29,6 +29,7 @@
 #include <QStatusBar>
 #include <QTimer>
 #include <QToolBar>
+#include <QToolButton>
 
 #ifdef Q_OS_WIN
 #include <qt_windows.h>
@@ -72,11 +73,20 @@ MainWindow::MainWindow(ScreenCapturer *capturer, QWidget *parent)
     m_scroll->setWidget(m_canvas);
     m_scroll->setAlignment(Qt::AlignCenter);
     m_scroll->setBackgroundRole(QPalette::Dark);
+    m_scroll->setObjectName(QStringLiteral("canvasArea"));
     setCentralWidget(m_scroll);
 
     createActions();
     createStyleBar();
+    for (QToolBar *bar : findChildren<QToolBar *>()) {
+        bar->setMovable(false);
+        // Qt's own arrow for the hidden buttons is black, also on a dark bar.
+        if (auto *more = bar->findChild<QToolButton *>(QStringLiteral("qt_toolbar_ext_button")))
+            more->setIcon(glyphIcon(bar->orientation() == Qt::Horizontal ? Glyph::MoreRight
+                                                                         : Glyph::MoreDown));
+    }
     m_info = new QLabel;
+    statusBar()->setSizeGripEnabled(false);
     statusBar()->addPermanentWidget(m_info);
 
     connect(m_capturer, &ScreenCapturer::captured, this, &MainWindow::onCaptured);
@@ -176,7 +186,15 @@ void MainWindow::createActions()
     auto *bar = addToolBar(tr("Capture"));
     bar->setObjectName(QStringLiteral("captureBar"));
     bar->setIconSize({Theme::iconSize, Theme::iconSize});
-    bar->addActions({region, screen});
+    auto *capture = new QToolButton;
+    capture->setIcon(glyphIcon(Glyph::Region, Theme::onAccent));
+    capture->setText(region->text());
+    capture->setToolTip(region->toolTip());
+    capture->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    capture->setStyleSheet(Theme::primaryButton());
+    connect(capture, &QToolButton::clicked, region, &QAction::trigger);
+    bar->addWidget(capture);
+    bar->addAction(screen);
     m_delay = new QSpinBox;
     m_delay->setRange(0, maxDelaySeconds);
     m_delay->setSuffix(tr(" s"));
@@ -292,7 +310,7 @@ void MainWindow::setColor(const QColor &color)
     m_canvas->setColor(color);
     for (QAction *action : m_colors->actions())
         action->setChecked(action->data().value<QColor>() == color);
-    m_customColor->setIcon(colorIcon(color));
+    m_customColor->setIcon(customColorIcon(color));
     m_customColor->setData(color);
 }
 

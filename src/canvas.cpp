@@ -1,6 +1,7 @@
 #include "canvas.h"
 
 #include "document.h"
+#include "icons.h"
 #include "theme.h"
 
 #include <QKeyEvent>
@@ -181,7 +182,11 @@ void Canvas::paintEvent(QPaintEvent *)
     QPainter p(this);
     if (m_doc->isEmpty()) {
         p.setPen(palette().color(QPalette::PlaceholderText));
-        p.drawText(rect(), Qt::AlignCenter | Qt::TextWordWrap,
+        constexpr int iconSide = 48;
+        const QRect icon((width() - iconSide) / 2, height() / 2 - iconSide - 8, iconSide, iconSide);
+        glyphIcon(Glyph::Region, p.pen().color()).paint(&p, icon);
+        p.drawText(QRect(0, height() / 2 + 8, width(), height() / 2 - 8),
+                   Qt::AlignHCenter | Qt::AlignTop | Qt::TextWordWrap,
                    tr("Capture the screen or open an image to start annotating."));
         return;
     }

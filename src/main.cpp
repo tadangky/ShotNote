@@ -1,6 +1,7 @@
 #include "hotkeys.h"
 #include "icons.h"
 #include "mainwindow.h"
+#include "theme.h"
 
 #include <QApplication>
 #include <QCommandLineParser>
@@ -56,6 +57,7 @@ int main(int argc, char *argv[])
     QApplication::setApplicationName(QStringLiteral("shotnote"));
     QApplication::setApplicationVersion(QStringLiteral(APP_VERSION));
     QApplication::setWindowIcon(appIcon());
+    Theme::install();
     QApplication::setQuitOnLastWindowClosed(false); // keeps running without a window
 
     QTranslator translator;

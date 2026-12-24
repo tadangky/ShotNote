@@ -117,6 +117,7 @@ Sau khi đổi chuỗi hiển thị: `cmake --build build --target update_transl
 - `Document`: ảnh gốc, danh sách chú thích và lịch sử `QUndoStack`. Ảnh gốc không bao giờ bị sửa; mỗi bước
   hoàn tác lưu trạng thái trước và sau. Tọa độ là điểm ảnh của ảnh gốc.
 - `Canvas`: hiển thị và biến thao tác chuột, phím thành các bước hoàn tác được.
+- `Theme`: giao diện phẳng, sáng và tối, trên Windows và Linux. Đổi màu trong `theme.cpp`, không đặt màu ở từng widget.
 - `ScreenCapturer`: `QScreen::grabWindow` trên Windows, macOS và X11; `PortalCapture` (xdg-desktop-portal)
   trên Wayland. Bật bằng `WITH_PORTAL`, mặc định chỉ bật trên Linux.
 - `RegionSelector`: một lớp phủ trên mỗi màn hình. Một vùng chọn không trải qua hai màn hình.

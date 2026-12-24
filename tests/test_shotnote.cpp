@@ -4,6 +4,7 @@
 #include "hotkeys.h"
 #include "mainwindow.h"
 #include "regionselector.h"
+#include "theme.h"
 
 #include <QAbstractButton>
 #include <QAction>
@@ -15,6 +16,7 @@
 #include <QSettings>
 #include <QSignalSpy>
 #include <QSpinBox>
+#include <QStyle>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTimer>
@@ -492,12 +494,22 @@ private slots:
         QVERIFY(vi.load(QStringLiteral(VI_QM)));
         QApplication::installTranslator(&vi);
         const QPalette old = QApplication::palette();
-        if (dark)
-            QApplication::setPalette(QPalette(QColor(45, 45, 45), QColor(45, 45, 45)));
-        const auto restore = qScopeGuard([&] { QApplication::setPalette(old); });
+        const QString oldStyle = QApplication::style()->name();
+        QApplication::setStyle(QStringLiteral("Fusion"));
+        Theme::apply(dark);
+        const auto restore = qScopeGuard([&] {
+            qApp->setStyleSheet({});
+            QApplication::setStyle(oldStyle);
+            QApplication::setPalette(old);
+        });
+        QCOMPARE(QApplication::palette().color(QPalette::Window).lightness() < 128, dark);
         FakeCapturer capturer;
         MainWindow window(&capturer);
         window.show();
+        const QString dir = qEnvironmentVariable("SHOT_DIR");
+        const QString suffix = QLatin1String(dark ? "dark" : "light");
+        if (!dir.isEmpty())
+            QVERIFY(window.grab().save(dir + QStringLiteral("/empty_%1.png").arg(suffix)));
         window.setImage(whiteImage(800, 500));
         Canvas *c = window.canvas();
         const qreal z = c->zoom();
@@ -516,16 +528,17 @@ private slots:
         drag(c, at(300, 420), at(500, 420));
         QCOMPARE(window.document()->state().items.size(), 5);
         QTest::keyClick(c, Qt::Key_Escape);
+        QCoreApplication::processEvents(); // lay out the status bar
         const QPixmap shot = window.grab();
         QVERIFY(!shot.isNull());
-        const QString dir = qEnvironmentVariable("SHOT_DIR");
         if (!dir.isEmpty()) {
-            QVERIFY(shot.save(dir + QStringLiteral("/window_%1.png").arg(QLatin1String(dark ? "dark" : "light"))));
+            QVERIFY(shot.save(dir + QStringLiteral("/window_%1.png").arg(suffix)));
             RegionOverlay overlay({nullptr, window.document()->render()});
             overlay.resize(800, 500);
             QVERIFY(overlay.grab().save(dir + QStringLiteral("/overlay.png")));
             window.resize(480, 480);
-            QVERIFY(window.grab().save(dir + QStringLiteral("/narrow.png")));
+            QTest::qWait(50); // lay out the bars
+            QVERIFY(window.grab().save(dir + QStringLiteral("/narrow_%1.png").arg(suffix)));
         }
     }
 

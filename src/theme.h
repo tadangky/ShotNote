@@ -2,8 +2,9 @@
 
 #include <QColor>
 #include <QList>
+#include <QString>
 
-// Shared colours and sizes. Everything else comes from the system palette.
+// Shared colors and sizes. The light and dark window colors are in theme.cpp.
 namespace Theme {
 
 inline QList<QColor> annotationColors()
@@ -14,10 +15,11 @@ inline QList<QColor> annotationColors()
 }
 
 inline constexpr QColor accent{0x1E, 0x88, 0xE5};
+inline constexpr QColor primary{0x19, 0x76, 0xD2}; // darker than accent: readable under white text
 inline constexpr QColor onAccent{0xFF, 0xFF, 0xFF};
 inline constexpr QColor overlayDim{0, 0, 0, 110};
 
-inline constexpr int iconSize = 24;
+inline constexpr int iconSize = 22;
 inline constexpr int handleSize = 9; // logical pixels, independent of zoom
 inline constexpr int hitTolerance = 5;
 
@@ -26,5 +28,9 @@ inline constexpr int maxStroke = 40;
 inline constexpr int defaultFontSize = 24;
 inline constexpr int minFontSize = 8;
 inline constexpr int maxFontSize = 200;
+
+void install(); // flat look that follows the light or dark setting of the system
+void apply(bool useDark);
+QString primaryButton(); // style sheet for the main action
 
 } // namespace Theme

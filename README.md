@@ -148,6 +148,7 @@ sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-tools-dev qt
 | `PortalCapture` | xdg-desktop-portal on Wayland. Built with `WITH_PORTAL`, on by default on Linux only. |
 | `RegionSelector` | One overlay per screen, so a selection cannot span two screens. |
 | `Hotkeys`, `Autostart` | Global shortcuts and starting at login. |
+| `Theme` | Flat light and dark look on Windows and Linux. Change the colors in `theme.cpp`, not in the widgets. |
 
 The tests run without a display. To test a real capture, run `test_shotnote capturesRealScreen` on a
 desktop. Set `SHOT_DIR=<folder>` while testing to save pictures of the window.

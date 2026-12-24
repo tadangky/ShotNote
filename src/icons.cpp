@@ -108,13 +108,21 @@ void drawGlyph(QPainter &p, Glyph glyph, const QColor &ink)
         p.drawPolyline(QPolygonF{{8, 5}, {4, 9}, {8, 13}});
         break;
     }
+    case Glyph::MoreDown:
+        p.translate(24, 0);
+        p.rotate(90);
+        [[fallthrough]];
+    case Glyph::MoreRight:
+        p.drawPolyline(QPolygonF{{6, 6}, {12, 12}, {6, 18}});
+        p.drawPolyline(QPolygonF{{13, 6}, {19, 12}, {13, 18}});
+        break;
     }
 }
 
 class GlyphEngine : public QIconEngine
 {
 public:
-    explicit GlyphEngine(Glyph glyph) : m_glyph(glyph) {}
+    GlyphEngine(Glyph glyph, const QColor &ink) : m_glyph(glyph), m_ink(ink) {}
 
     void paint(QPainter *p, const QRect &rect, QIcon::Mode mode, QIcon::State) override
     {
@@ -124,7 +132,8 @@ public:
         const qreal side = qMin(rect.width(), rect.height());
         p->translate(QRectF(rect).center() - QPointF(side / 2, side / 2));
         p->scale(side / 24, side / 24);
-        drawGlyph(*p, m_glyph, QGuiApplication::palette().color(group, QPalette::WindowText));
+        drawGlyph(*p, m_glyph, m_ink.isValid()
+                      ? m_ink : QGuiApplication::palette().color(group, QPalette::WindowText));
         p->restore();
     }
 
@@ -137,17 +146,18 @@ public:
         return pixmap;
     }
 
-    QIconEngine *clone() const override { return new GlyphEngine(m_glyph); }
+    QIconEngine *clone() const override { return new GlyphEngine(m_glyph, m_ink); }
 
 private:
     Glyph m_glyph;
+    QColor m_ink;
 };
 
 } // namespace
 
-QIcon glyphIcon(Glyph glyph)
+QIcon glyphIcon(Glyph glyph, const QColor &ink)
 {
-    return QIcon(new GlyphEngine(glyph));
+    return QIcon(new GlyphEngine(glyph, ink));
 }
 
 QIcon toolIcon(Tool tool)
@@ -165,6 +175,24 @@ QIcon colorIcon(const QColor &color)
     p.setPen(QPen(QColor(128, 128, 128), 3));
     p.setBrush(color);
     p.drawEllipse(8, 8, 48, 48);
+    return QIcon(pixmap);
+}
+
+QIcon customColorIcon(const QColor &color)
+{
+    QPixmap pixmap(64, 64);
+    pixmap.fill(Qt::transparent);
+    QPainter p(&pixmap);
+    p.setRenderHint(QPainter::Antialiasing);
+    QConicalGradient wheel(32, 32, 90);
+    constexpr int steps = 6;
+    for (int i = 0; i <= steps; ++i)
+        wheel.setColorAt(qreal(i) / steps, QColor::fromHsv(i % steps * 360 / steps, 200, 235));
+    p.setPen(QPen(wheel, 8));
+    p.drawEllipse(8, 8, 48, 48);
+    p.setPen(QPen(QColor(128, 128, 128), 2));
+    p.setBrush(color);
+    p.drawEllipse(18, 18, 28, 28);
     return QIcon(pixmap);
 }
 

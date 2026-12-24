@@ -25,7 +25,7 @@ qt_add_library(capture_core STATIC
     src/mainwindow.cpp src/mainwindow.h
     src/regionselector.cpp src/regionselector.h
     src/screencapturer.cpp src/screencapturer.h
-    src/theme.h
+    src/theme.cpp src/theme.h
 )
 target_include_directories(capture_core PUBLIC src)
 target_link_libraries(capture_core PUBLIC Qt6::Widgets)
