@@ -6,11 +6,18 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 build="$root/build"
 dist="$root/dist"
+qt_root="${QT_ROOT:-$HOME/Qt}"
+
+# What "setup" downloads. The same versions as in app.ps1.
+qt_version=6.10.3
+aqt_version=3.3.0
 
 usage() {
     cat <<'EOF'
 Usage: scripts/app.sh <command>
 
+  setup              Download Qt into QT_ROOT if it is missing. Needs no Qt
+                     account. On macOS it uses Homebrew instead
   build              Configure and compile into build/ (default)
                      Closes the running app; it asks about an unsaved image first
   run [options]      Start the app, building it first if needed
@@ -23,7 +30,8 @@ Usage: scripts/app.sh <command>
 
 Environment:
   QT_DIR             Qt kit, e.g. ~/Qt/6.12.0/gcc_64 or ~/Qt/6.12.0/macos
-                     (default: newest in ~/Qt, then Homebrew or system Qt)
+                     (default: newest in QT_ROOT, then Homebrew or system Qt)
+  QT_ROOT            Folder with the Qt kits (default: ~/Qt)
   BUILD_TYPE         Release (default) or Debug
 EOF
 }
@@ -55,7 +63,7 @@ find_qt() {
         return
     fi
     local newest
-    newest="$(ls -d "$HOME"/Qt/6.*/"$kit" 2>/dev/null | sort -t. -k2,2n -k3,3n | tail -n 1 || true)"
+    newest="$(ls -d "$qt_root"/6.*/"$kit" 2>/dev/null | sort -t. -k2,2n -k3,3n | tail -n 1 || true)"
     if [ -n "$newest" ]; then
         echo "$newest"
     elif [ "$kit" = macos ] && command -v brew >/dev/null; then
@@ -65,10 +73,72 @@ find_qt() {
 
 # The Qt installer puts CMake and Ninja in Tools, outside PATH.
 use_qt_tools() {
-    local tools="$HOME/Qt/Tools"
+    local tools="$qt_root/Tools"
     PATH="$PATH:$tools/CMake/bin:$tools/CMake/CMake.app/Contents/bin:$tools/Ninja"
     export PATH
     command -v cmake >/dev/null || die "cmake was not found. Install CMake 3.21 or newer."
+}
+
+# Fails for a kit whose download was interrupted.
+kit_is_complete() {
+    [ -f "$1/lib/cmake/Qt6Widgets/Qt6WidgetsConfig.cmake" ] \
+        && [ -f "$1/lib/cmake/Qt6LinguistTools/Qt6LinguistToolsConfig.cmake" ]
+}
+
+# Names what must come from the system. Installing it needs root, so that is left to the user.
+check_system_packages() {
+    local missing="" package
+    command -v g++ >/dev/null || missing="$missing build-essential"
+    command -v cmake >/dev/null || missing="$missing cmake"
+    command -v ninja >/dev/null || missing="$missing ninja-build"
+    python3 -c "import ensurepip" 2>/dev/null || missing="$missing python3-venv"
+    if command -v dpkg-query >/dev/null; then
+        for package in libgl1-mesa-dev libxcb-cursor0 libxkbcommon-x11-0 libxcb-icccm4 libxcb-keysyms1; do
+            case "$(dpkg-query -W -f='${Status}' "$package" 2>/dev/null || true)" in
+                *"ok installed"*) ;;
+                *) missing="$missing $package" ;;
+            esac
+        done
+        [ -z "$missing" ] || die "install these packages, then run setup again:
+  sudo apt install$missing"
+    fi
+    [ -z "$missing" ] || die "install the packages that match these Debian ones, then run setup again:$missing"
+}
+
+# Downloads with aqtinstall, an open source installer for the official Qt packages.
+do_setup() {
+    if [ "$kit" = macos ]; then
+        command -v brew >/dev/null || die "Homebrew was not found. Install it from https://brew.sh first."
+        brew install qt cmake ninja
+        return
+    fi
+    [ "$(uname -m)" = x86_64 ] || die "setup supports x86_64 only. Install Qt 6.5 or newer from your system packages."
+    check_system_packages
+    local qt folder
+    qt=""
+    for folder in "$qt_root"/6.*/"$kit"; do
+        if kit_is_complete "$folder"; then
+            qt="$folder"
+        fi
+    done
+    if [ -z "$qt" ]; then
+        echo "Downloading Qt $qt_version to $qt_root"
+        mkdir -p "$qt_root"
+        setup_temp="$(mktemp -d)"
+        trap 'rm -rf "$setup_temp"' EXIT
+        python3 -m venv "$setup_temp/venv"
+        "$setup_temp/venv/bin/python" -m pip install --quiet --disable-pip-version-check "aqtinstall==$aqt_version"
+        # aqt writes its log to the current folder.
+        (cd "$setup_temp" && venv/bin/python -m aqt install-qt -O "$(cd "$qt_root" && pwd)" \
+            linux desktop "$qt_version" linux_gcc_64)
+        qt="$qt_root/$qt_version/$kit"
+        kit_is_complete "$qt" || die "the download is incomplete: $qt"
+    fi
+    local lost
+    lost="$(ldd "$qt/plugins/platforms/libqxcb.so" | grep "not found" || true)"
+    [ -z "$lost" ] || die "Qt cannot open windows until these system libraries are installed:
+$lost"
+    echo "Ready to build with Qt: $(find_qt)"
 }
 
 # Prints the process ids of the app started from build/.
@@ -123,7 +193,6 @@ close_app() {
 }
 
 do_build() {
-    close_app
     use_qt_tools
     local qt
     qt="$(find_qt)"
@@ -136,7 +205,11 @@ do_build() {
     if [ ! -f "$build/CMakeCache.txt" ] && command -v ninja >/dev/null; then
         set -- "$@" -G Ninja
     fi
-    cmake "$@"
+    if ! cmake "$@"; then
+        [ -n "$qt" ] || die "there is no Qt in $qt_root. If the system Qt is missing or older than 6.5, run: scripts/app.sh setup"
+        exit 1
+    fi
+    close_app
     cmake --build "$build" --parallel "$jobs"
 }
 
@@ -230,6 +303,7 @@ command="${1:-build}"
 [ $# -eq 0 ] || shift
 
 case "$command" in
+    setup) do_setup ;;
     build) do_build ;;
     run)
         [ -x "$exe" ] || do_build

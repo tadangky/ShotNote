@@ -120,6 +120,7 @@ cd ShotNote
 
 | Task | Windows | Linux, macOS |
 | --- | --- | --- |
+| Download Qt and the build tools, once | `scripts\app.cmd setup` | `scripts/app.sh setup` |
 | Build | `scripts\app.cmd build` | `scripts/app.sh build` |
 | Run, building first if needed | `scripts\app.cmd run` | `scripts/app.sh run` |
 | Run and select an area | `scripts\app.cmd run --region` | `scripts/app.sh run --region` |
@@ -136,6 +137,26 @@ cd ShotNote
   and the script never forces it to close without asking you. Start it again afterwards with `run`.
 - Run `clean` after changing `QT_DIR` or `WITH_PORTAL`.
 
+### Installing Qt and the build tools
+
+`build` never downloads anything. On a computer without Qt, run `setup` once. It uses
+[aqtinstall](https://github.com/miurahr/aqtinstall) to download the official Qt packages, needs no Qt account,
+and skips what is already there.
+
+| System | What `setup` does |
+| --- | --- |
+| Windows | Downloads Qt, MinGW, CMake and Ninja into `C:\Qt`. Needs no admin rights or Python. |
+| Linux (x86_64) | Downloads Qt into `~/Qt`. It first lists the system packages to install with `sudo apt`, if any are missing. |
+| macOS | Runs `brew install qt cmake ninja`. Not tested yet. |
+
+- Set `QT_ROOT` to use another folder than `C:\Qt` or `~/Qt`. Set it for the other commands too.
+- `setup` installs Qt 6.10.3, because aqtinstall 3.3.0 cannot install Qt 6.11 or newer on Windows. The versions
+  are at the top of `scripts/app.ps1` and `scripts/app.sh`; keep both the same.
+- The Qt Online Installer works too. On Windows, select a MinGW 64-bit kit, and MinGW, CMake and Ninja under Tools.
+- Linux distributions with Qt 6.5 or newer can use their own packages instead. On Debian or Ubuntu these are
+  `build-essential cmake ninja-build qt6-base-dev qt6-tools-dev qt6-tools-dev-tools qt6-l10n-tools
+  libgl1-mesa-dev`. Ubuntu 24.04 only has Qt 6.4, which is too old, so use `setup` there.
+
 ### Windows installer
 
 `scripts\app.cmd installer` needs [Inno Setup 6](https://jrsoftware.org/isdl.php) and creates
@@ -148,13 +169,6 @@ before a release.
 - Uninstalling also removes the "Start with the computer" entry of the installed copy.
 - The installer is not signed, so Windows SmartScreen may warn about an unknown publisher.
 - Do not change `AppId` in `installer/shotnote.iss`: Windows uses it to recognize the installed copy.
-
-On Debian or Ubuntu, install the dependencies with:
-
-```sh
-sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-tools-dev qt6-tools-dev-tools \
-    qt6-l10n-tools libgl1-mesa-dev
-```
 
 ## Development
 

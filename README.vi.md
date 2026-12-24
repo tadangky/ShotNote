@@ -88,6 +88,7 @@ cd ShotNote
 
 | Việc cần làm | Windows | Linux, macOS |
 | --- | --- | --- |
+| Tải Qt và công cụ dựng, chỉ một lần | `scripts\app.cmd setup` | `scripts/app.sh setup` |
 | Dựng | `scripts\app.cmd build` | `scripts/app.sh build` |
 | Chạy (tự dựng nếu chưa có) | `scripts\app.cmd run` | `scripts/app.sh run` |
 | Chạy và chụp vùng ngay | `scripts\app.cmd run --region` | `scripts/app.sh run --region` |
@@ -115,12 +116,27 @@ Script tự tìm bản Qt mới nhất trong `C:\Qt` hoặc `~/Qt` (macOS tìm t
 thống). Đặt `QT_DIR` để chọn bản khác, `BUILD_TYPE=Debug` để dựng bản gỡ lỗi. Bộ Qt MSVC cần chạy từ
 Developer PowerShell. Sau khi đổi `QT_DIR` hoặc `WITH_PORTAL`, chạy `clean` rồi dựng lại.
 
-Trên Linux, cài công cụ và Qt từ kho của bản phân phối, ví dụ Debian/Ubuntu:
+### Cài Qt và công cụ dựng
 
-```sh
-sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-tools-dev qt6-tools-dev-tools \
-    qt6-l10n-tools libgl1-mesa-dev
-```
+`build` không tự tải gì. Trên máy chưa có Qt, chạy `setup` một lần. Lệnh này dùng
+[aqtinstall](https://github.com/miurahr/aqtinstall) để tải các gói Qt chính thức, không cần tài khoản Qt, và bỏ qua
+những gì đã có.
+
+| Hệ | `setup` làm gì |
+| --- | --- |
+| Windows | Tải Qt, MinGW, CMake và Ninja vào `C:\Qt`. Không cần quyền quản trị hay Python. |
+| Linux (x86_64) | Tải Qt vào `~/Qt`. Nếu thiếu gói hệ thống, lệnh liệt kê trước để bạn cài bằng `sudo apt`. |
+| macOS | Chạy `brew install qt cmake ninja`. Chưa kiểm tra. |
+
+- Đặt `QT_ROOT` để dùng thư mục khác `C:\Qt` hoặc `~/Qt`. Khi đó cũng phải đặt nó cho các lệnh khác.
+- `setup` cài Qt 6.10.3, vì aqtinstall 3.3.0 không cài được Qt 6.11 trở lên trên Windows. Số phiên bản nằm ở đầu
+  `scripts/app.ps1` và `scripts/app.sh`; hãy giữ hai file giống nhau.
+- Cũng có thể dùng Qt Online Installer. Trên Windows, chọn bộ MinGW 64-bit, và MinGW, CMake, Ninja trong mục Tools.
+- Bản phân phối Linux có Qt 6.5 trở lên có thể dùng gói của hệ thống. Trên Debian/Ubuntu là `build-essential cmake
+  ninja-build qt6-base-dev qt6-tools-dev qt6-tools-dev-tools qt6-l10n-tools libgl1-mesa-dev`. Ubuntu 24.04 chỉ có
+  Qt 6.4, quá cũ, nên hãy dùng `setup`.
+
+### Kiểm thử và bản dịch
 
 CTest chạy không cần màn hình. Để thử chụp màn hình thật, chạy `test_shotnote capturesRealScreen`
 trên máy có desktop. Đặt `SHOT_DIR=<thư mục>` khi chạy test để lưu ảnh giao diện sáng, tối và hẹp.

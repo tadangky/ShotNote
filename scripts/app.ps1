@@ -10,11 +10,19 @@ $root = Split-Path -Parent $PSScriptRoot
 $build = Join-Path $root 'build'
 $dist = Join-Path $root 'dist'
 $exe = Join-Path $build 'shotnote.exe'
+$qtRoot = if ($env:QT_ROOT) { $env:QT_ROOT.TrimEnd('\') } else { 'C:\Qt' }
+
+# What "setup" downloads. aqtinstall 3.3.0 cannot install Qt 6.11 or newer on Windows.
+$qtVersion = '6.10.3'
+$aqtUrl = 'https://github.com/miurahr/aqtinstall/releases/download/v3.3.0/aqt_x64.exe'
+$aqtHash = '4f74d4c95c464d238d7e17ec2d9b7f22a7c333f0f5270a62584e2b47fc765150'
 
 function Show-Usage {
     @'
 Usage: scripts\app.cmd <command>
 
+  setup              Download what the build needs and is missing: Qt, MinGW,
+                     CMake and Ninja. Needs no Qt account
   build              Configure and compile into build\ (default)
                      Closes the running app; it asks about an unsaved image first
   run [options]      Start the app, building it first if needed
@@ -26,7 +34,8 @@ Usage: scripts\app.cmd <command>
   clean              Delete build\ and dist\
 
 Environment:
-  QT_DIR             Qt kit, e.g. C:\Qt\6.12.0\mingw_64 (default: newest in C:\Qt)
+  QT_DIR             Qt kit, e.g. C:\Qt\6.12.0\mingw_64 (default: newest in QT_ROOT)
+  QT_ROOT            Folder with the Qt kits and tools (default: C:\Qt)
   BUILD_TYPE         Release (default) or Debug
 '@
 }
@@ -50,10 +59,10 @@ function Find-Qt {
     }
     $kits = if (Get-Command cl.exe -ErrorAction SilentlyContinue) { 'msvc*_64', 'mingw_64' } else { 'mingw_64' }
     foreach ($kit in $kits) {
-        $found = Get-Newest "C:\Qt\6.*\$kit"
+        $found = Get-Newest "$qtRoot\6.*\$kit"
         if ($found) { return $found.FullName }
     }
-    throw 'Qt 6 was not found in C:\Qt. Set QT_DIR to the kit folder. For an MSVC kit, use a Developer PowerShell.'
+    throw "Qt 6 was not found in $qtRoot. Run 'scripts\app.cmd setup' to download it, or set QT_DIR to the kit folder. For an MSVC kit, use a Developer PowerShell."
 }
 
 # Changes PATH for this process only.
@@ -76,8 +85,59 @@ function Initialize-Environment {
     Add-ToPath "$qt\bin"
     foreach ($tool in 'cmake.exe', 'ninja.exe') {
         if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) {
-            throw "$tool was not found. Install it with the Qt Maintenance Tool or add it to PATH."
+            throw "$tool was not found. Run 'scripts\app.cmd setup' to download it, or add it to PATH."
         }
+    }
+}
+
+# False for a kit whose download was interrupted.
+function Test-Kit($folder) {
+    foreach ($module in 'Qt6Widgets', 'Qt6LinguistTools') {
+        if (-not (Test-Path "$folder\lib\cmake\$module\${module}Config.cmake")) { return $false }
+    }
+    return $true
+}
+
+# Downloads with aqtinstall, an open source installer for the official Qt packages.
+function Install-Dependencies {
+    $wanted = @()
+    if (-not (Get-Item "$qtRoot\6.*\mingw_64" -ErrorAction SilentlyContinue | Where-Object { Test-Kit $_.FullName })) {
+        $wanted += @{ Name = "Qt $qtVersion"; Arguments = 'install-qt', 'windows', 'desktop', $qtVersion, 'win64_mingw' }
+    }
+    if (-not (Test-Path "$qtRoot\Tools\mingw*_64\bin\g++.exe")) {
+        $wanted += @{ Name = 'MinGW 13.1'; Arguments = 'install-tool', 'windows', 'desktop', 'tools_mingw1310', 'qt.tools.win64_mingw1310' }
+    }
+    if (-not (Get-Command cmake.exe -ErrorAction SilentlyContinue) -and -not (Test-Path "$qtRoot\Tools\CMake_64\bin\cmake.exe")) {
+        $wanted += @{ Name = 'CMake'; Arguments = 'install-tool', 'windows', 'desktop', 'tools_cmake', 'qt.tools.cmake' }
+    }
+    if (-not (Get-Command ninja.exe -ErrorAction SilentlyContinue) -and -not (Test-Path "$qtRoot\Tools\Ninja\ninja.exe")) {
+        $wanted += @{ Name = 'Ninja'; Arguments = 'install-tool', 'windows', 'desktop', 'tools_ninja', 'qt.tools.ninja' }
+    }
+    if ($wanted.Count -gt 0) {
+        Write-Host "Downloading to ${qtRoot}: $(($wanted | ForEach-Object { $_.Name }) -join ', ')"
+        New-Item -ItemType Directory -Force $qtRoot | Out-Null
+        $temp = Join-Path ([IO.Path]::GetTempPath()) "shotnote-setup-$([guid]::NewGuid().ToString('N'))"
+        New-Item -ItemType Directory $temp | Out-Null
+        Push-Location $temp # aqt writes its log to the current folder
+        try {
+            $aqt = Join-Path $temp 'aqt.exe'
+            [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+            $ProgressPreference = 'SilentlyContinue' # drawing it makes the download much slower
+            Invoke-WebRequest $aqtUrl -OutFile $aqt -UseBasicParsing
+            if ((Get-FileHash $aqt -Algorithm SHA256).Hash -ne $aqtHash) { throw "The checksum of $aqtUrl does not match." }
+            foreach ($item in $wanted) {
+                Write-Host "== $($item.Name)"
+                Invoke-Native $aqt ($item.Arguments + @('-O', $qtRoot))
+            }
+        } finally {
+            Pop-Location
+            Remove-Item $temp -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+    Initialize-Environment
+    Write-Host "Ready to build with Qt: $qt"
+    try { Find-InnoSetup | Out-Null } catch {
+        Write-Host 'Only the installer command also needs Inno Setup 6: https://jrsoftware.org/isdl.php'
     }
 }
 
@@ -161,6 +221,7 @@ function New-Installer {
 
 try {
     switch ($command) {
+        'setup' { Install-Dependencies }
         'build' { Initialize-Environment; Invoke-Build }
         'run' {
             Initialize-Environment
