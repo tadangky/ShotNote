@@ -1,0 +1,143 @@
+# ShotNote
+
+**English** | [Tiếng Việt](README.vi.md)
+
+A screenshot and annotation tool for Windows, macOS and Linux, written in C++17 with Qt 6 Widgets.
+Press `Print Screen`, drag over an area, then mark it up with arrows, circles and notes.
+
+![A screenshot marked up with an arrow, a circle, a note, numbers, a highlight and a pixelated email address](docs/images/editor.png)
+
+## Features
+
+- **Capture** an area or a whole screen, at once with a shortcut or after a delay.
+- **Annotate** with arrows, lines, rectangles, ellipses, pen, highlighter, text notes and numbered markers.
+- **Pixelate** or **crop** parts of the image.
+- **Undo and redo** every edit, including crops. Annotations stay editable: move, resize, recolor or delete them.
+- **Save** as PNG or JPEG, **copy** to the clipboard, and **open** or **paste** existing images.
+- **Runs in the system tray** and can start with the computer.
+- **English and Vietnamese** interface, chosen from the system language.
+
+![Dragging over part of the screen to select it, with the size shown in pixels](docs/images/select-area.png)
+
+## Platform status
+
+| Platform | Status |
+| --- | --- |
+| Windows 10 | Built and tested |
+| Windows 11 | Not tested yet |
+| macOS, Linux (X11 and Wayland) | Code is in place, but not built or tested there yet |
+
+## Usage
+
+| Task | How |
+| --- | --- |
+| Capture an area | `PrintScreen` or `Ctrl+PrintScreen` (Windows, from anywhere), `Ctrl+N`, or the tray menu |
+| Capture the screen with the pointer | `Ctrl+Shift+PrintScreen` (Windows, from anywhere) or `Ctrl+Shift+N` |
+| Undo / Redo | `Ctrl+Z` / `Ctrl+Y` or `Ctrl+Shift+Z` |
+| Save / Copy / Paste image | `Ctrl+S` / `Ctrl+C` / `Ctrl+V` |
+| Finish a note | `Ctrl+Enter`, `Esc`, or click outside it |
+| Zoom | `Ctrl` + mouse wheel, `Ctrl+0` (actual size), `Ctrl+9` (fit to window) |
+
+While selecting an area, click without dragging to take the whole screen, or press `Esc` to cancel.
+
+| Key | Tool | Key | Tool |
+| --- | --- | --- | --- |
+| `V` | Select and move | `H` | Highlighter |
+| `A` | Arrow | `T` | Text note |
+| `L` | Line | `N` | Numbered marker |
+| `R` | Rectangle | `M` | Pixelate |
+| `E` | Ellipse | `C` | Crop |
+| `P` | Pen | | |
+
+Hold `Shift` while drawing for circles, squares and 45° lines.
+
+When a system tray is available, closing the window only hides the app. Quit from the tray menu.
+
+> **Sensitive data:** pixelating averages whole blocks, so the original pixels are not in the exported
+> image, but large text can still be guessed. Crop out passwords and similar data instead.
+
+### Print Screen on Windows
+
+The key works while the app is running, including when it is hidden in the tray. During that time
+`PrintScreen` no longer copies the screen to the clipboard; `Alt+PrintScreen` is unchanged. If Windows opens
+its own snipping tool instead, turn off its Print Screen option in Settings > Accessibility > Keyboard
+(Windows 10: Settings > Ease of Access > Keyboard), then restart the app.
+
+### Shortcuts on macOS and Linux
+
+The app registers global shortcuts on Windows only. Elsewhere, bind a key to one of these commands in the
+system settings. If the app is already running, the command is passed to it.
+
+```sh
+shotnote --region   # select an area
+shotnote --screen   # take the screen with the pointer
+```
+
+macOS also needs the Screen Recording permission for the app.
+
+### Start with the computer
+
+Turn on **Start with the computer** in the File menu or the tray menu. It is off by default, needs no admin
+rights, and starts the app hidden in the tray. It applies to the current user and to the copy of the app you
+turned it on from, so turn it on again after moving the app, and turn it off before deleting it.
+
+| System | Stored in |
+| --- | --- |
+| Windows | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, value `shotnote` |
+| macOS | `~/Library/LaunchAgents/io.github.tadangky.shotnote.plist` |
+| Linux | `~/.config/autostart/shotnote.desktop` |
+
+## Building
+
+You need Qt 6.5 or newer (Widgets, Network, Linguist Tools, plus DBus on Linux) and CMake 3.21 or newer.
+
+```sh
+git clone https://github.com/tadangky/ShotNote.git
+cd ShotNote
+```
+
+| Task | Windows | Linux, macOS |
+| --- | --- | --- |
+| Build | `scripts\app.cmd build` | `scripts/app.sh build` |
+| Run, building first if needed | `scripts\app.cmd run` | `scripts/app.sh run` |
+| Run and select an area | `scripts\app.cmd run --region` | `scripts/app.sh run --region` |
+| Run the tests | `scripts\app.cmd test` | `scripts/app.sh test` |
+| Create a standalone copy in `dist` | `scripts\app.cmd package` | `scripts/app.sh package` |
+| Delete `build` and `dist` | `scripts\app.cmd clean` | `scripts/app.sh clean` |
+
+- The scripts use the newest Qt in `C:\Qt` or `~/Qt`, then Homebrew or the system Qt. Set `QT_DIR` to choose
+  another kit and `BUILD_TYPE=Debug` for a debug build.
+- MSVC kits need a Developer PowerShell.
+- `run` does not rebuild an existing build. Run `build` after changing the code.
+- Windows locks a running executable. `package` closes the running app first, and the app asks about unsaved
+  annotations. For `build`, quit it from the tray yourself.
+- Run `clean` after changing `QT_DIR` or `WITH_PORTAL`.
+
+On Debian or Ubuntu, install the dependencies with:
+
+```sh
+sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-tools-dev qt6-tools-dev-tools \
+    qt6-l10n-tools libgl1-mesa-dev
+```
+
+## Development
+
+| Part | Role |
+| --- | --- |
+| `Document` | Original image, annotations and undo history. The original pixels are never changed. |
+| `Canvas` | Shows the document and turns mouse and keyboard input into undoable edits. |
+| `ScreenCapturer` | `QScreen::grabWindow` on Windows, macOS and X11. |
+| `PortalCapture` | xdg-desktop-portal on Wayland. Built with `WITH_PORTAL`, on by default on Linux only. |
+| `RegionSelector` | One overlay per screen, so a selection cannot span two screens. |
+| `Hotkeys`, `Autostart` | Global shortcuts and starting at login. |
+
+The tests run without a display. To test a real capture, run `test_shotnote capturesRealScreen` on a
+desktop. Set `SHOT_DIR=<folder>` while testing to save pictures of the window.
+
+After changing visible text, run `cmake --build build --target update_translations` and translate the new
+entries in `translations/shotnote_vi.ts`.
+
+## License
+
+The source code is available under the [MIT License](LICENSE). Packages also contain the Qt libraries, which
+have their own license (LGPLv3 for the modules used here).

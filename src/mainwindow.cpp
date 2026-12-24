@@ -1,0 +1,579 @@
+#include "mainwindow.h"
+
+#include "canvas.h"
+#include "document.h"
+#include "icons.h"
+#include "regionselector.h"
+#include "theme.h"
+
+#include <QActionGroup>
+#include <QApplication>
+#include <QClipboard>
+#include <QCloseEvent>
+#include <QColorDialog>
+#include <QDateTime>
+#include <QDir>
+#include <QFileDialog>
+#include <QFileInfo>
+#include <QImageReader>
+#include <QKeyEvent>
+#include <QLabel>
+#include <QMenuBar>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QSaveFile>
+#include <QScrollArea>
+#include <QSettings>
+#include <QSpinBox>
+#include <QStandardPaths>
+#include <QStatusBar>
+#include <QSystemTrayIcon>
+#include <QTimer>
+#include <QToolBar>
+
+#ifdef Q_OS_WIN
+#include <qt_windows.h>
+#include <dwmapi.h>
+#endif
+
+namespace {
+
+constexpr int menuFadeMs = 250;
+#ifdef Q_OS_WIN
+constexpr int hideDelayMs = 50; // a few frames; the fade is switched off
+#else
+constexpr int hideDelayMs = 250; // time for the compositor to remove our window
+#endif
+constexpr int maxDelaySeconds = 30;
+constexpr qreal zoomStep = 1.25;
+
+QString withShortcut(const QString &text, const QKeySequence &key)
+{
+    return key.isEmpty() ? text
+                         : QStringLiteral("%1 (%2)").arg(text, key.toString(QKeySequence::NativeText));
+}
+
+void hideWithoutFade(QWidget *window)
+{
+#ifdef Q_OS_WIN
+    const BOOL disabled = TRUE;
+    DwmSetWindowAttribute(reinterpret_cast<HWND>(window->winId()),
+                          DWMWA_TRANSITIONS_FORCEDISABLED, &disabled, sizeof(disabled));
+#endif
+    window->hide();
+}
+
+} // namespace
+
+MainWindow::MainWindow(ScreenCapturer *capturer, QWidget *parent)
+    : QMainWindow(parent), m_capturer(capturer), m_doc(new Document(this)),
+      m_canvas(new Canvas(m_doc)), m_scroll(new QScrollArea)
+{
+    setWindowTitle(QStringLiteral("ShotNote[*]"));
+    m_scroll->setWidget(m_canvas);
+    m_scroll->setAlignment(Qt::AlignCenter);
+    m_scroll->setBackgroundRole(QPalette::Dark);
+    setCentralWidget(m_scroll);
+
+    createActions();
+    createStyleBar();
+    m_info = new QLabel;
+    statusBar()->addPermanentWidget(m_info);
+
+    connect(m_capturer, &ScreenCapturer::captured, this, &MainWindow::onCaptured);
+    connect(m_capturer, &ScreenCapturer::failed, this, [this](const QString &message) {
+        endCapture({});
+        if (!message.isEmpty()) {
+            showWindow();
+            QMessageBox::warning(this, tr("Capture failed"), message);
+        }
+    });
+    connect(m_canvas, &Canvas::toolChangeRequested, this, &MainWindow::selectTool);
+    connect(m_canvas, &Canvas::selectionChanged, this, &MainWindow::updateStyleBar);
+    connect(m_canvas, &Canvas::zoomChanged, this, &MainWindow::updateActions);
+    connect(m_doc, &Document::changed, this, &MainWindow::updateActions);
+    connect(m_doc->undoStack(), &QUndoStack::cleanChanged, this,
+            [this](bool clean) { setWindowModified(!clean); });
+
+    selectTool(Tool::Arrow);
+    setColor(Theme::annotationColors().first());
+    updateActions();
+    resize(1000, 700);
+}
+
+void MainWindow::createActions()
+{
+    const auto make = [this](const QString &text, Glyph glyph, const QKeySequence &key, auto slot) {
+        auto *action = new QAction(glyphIcon(glyph), text, this);
+        action->setShortcut(key);
+        action->setToolTip(withShortcut(text, key));
+        connect(action, &QAction::triggered, this, slot);
+        return action;
+    };
+    QAction *region = make(tr("Capture area"), Glyph::Region, QKeySequence::New,
+                           [this] { captureFromMenu(CaptureMode::Region); });
+    QAction *screen = make(tr("Capture screen"), Glyph::Screen,
+                           Qt::CTRL | Qt::SHIFT | Qt::Key_N, [this] { captureFromMenu(CaptureMode::Screen); });
+    QAction *openAction = make(tr("Open image..."), Glyph::Open, QKeySequence::Open, [this] { open(); });
+    QAction *saveAction = make(tr("Save as..."), Glyph::Save, QKeySequence::Save, [this] { save(); });
+    QAction *copyAction = make(tr("Copy image"), Glyph::Copy, QKeySequence::Copy, [this] { copy(); });
+
+    QUndoStack *stack = m_doc->undoStack();
+    QAction *undo = make(tr("Undo"), Glyph::Undo, QKeySequence::Undo, [this, stack] {
+        m_canvas->commitText();
+        stack->undo();
+    });
+    QAction *redo = make(tr("Redo"), Glyph::Redo, QKeySequence::Redo, [this, stack] {
+        m_canvas->commitText();
+        stack->redo();
+    });
+    redo->setShortcuts({QKeySequence(QKeySequence::Redo), Qt::CTRL | Qt::SHIFT | Qt::Key_Z});
+    undo->setEnabled(false);
+    redo->setEnabled(false);
+    connect(stack, &QUndoStack::canUndoChanged, undo, &QAction::setEnabled);
+    connect(stack, &QUndoStack::canRedoChanged, redo, &QAction::setEnabled);
+    connect(stack, &QUndoStack::undoTextChanged, undo, [undo](const QString &step) {
+        undo->setText(step.isEmpty() ? tr("Undo") : tr("Undo: %1").arg(step));
+    });
+    connect(stack, &QUndoStack::redoTextChanged, redo, [redo](const QString &step) {
+        redo->setText(step.isEmpty() ? tr("Redo") : tr("Redo: %1").arg(step));
+    });
+
+    auto *file = menuBar()->addMenu(tr("&File"));
+    file->addActions({region, screen});
+    file->addSeparator();
+    file->addActions({openAction, saveAction});
+    file->addSeparator();
+    m_autostartAction = file->addAction(tr("Start with the computer"));
+    m_autostartAction->setCheckable(true);
+    connect(m_autostartAction, &QAction::triggered, this, &MainWindow::setAutostart);
+    // Read every time: Task Manager or another copy of the app may change it.
+    const auto refresh = [this] { m_autostartAction->setChecked(m_autostart.isEnabled()); };
+    connect(file, &QMenu::aboutToShow, this, refresh);
+    refresh();
+    QAction *quitAction = file->addAction(tr("Quit"), QKeySequence(Qt::CTRL | Qt::Key_Q),
+                                          this, &MainWindow::quit);
+    quitAction->setMenuRole(QAction::QuitRole);
+
+    auto *edit = menuBar()->addMenu(tr("&Edit"));
+    edit->addActions({undo, redo});
+    edit->addSeparator();
+    edit->addAction(copyAction);
+    edit->addAction(tr("Paste image"), QKeySequence::Paste, this, &MainWindow::paste);
+    m_delete = edit->addAction(tr("Delete annotation"), QKeySequence::Delete,
+                               m_canvas, &Canvas::deleteSelected);
+
+    auto *view = menuBar()->addMenu(tr("&View"));
+    QAction *in = view->addAction(tr("Zoom in"), QKeySequence::ZoomIn, this,
+                                  [this] { m_canvas->setZoom(m_canvas->zoom() * zoomStep); });
+    QAction *out = view->addAction(tr("Zoom out"), QKeySequence::ZoomOut, this,
+                                   [this] { m_canvas->setZoom(m_canvas->zoom() / zoomStep); });
+    QAction *actual = view->addAction(tr("Actual size"), QKeySequence(Qt::CTRL | Qt::Key_0), this,
+                                      [this] { m_canvas->setZoom(1 / devicePixelRatioF()); });
+    QAction *fit = view->addAction(tr("Fit to window"), QKeySequence(Qt::CTRL | Qt::Key_9), this,
+                                   &MainWindow::zoomToFit);
+    m_imageActions = {saveAction, copyAction, in, out, actual, fit};
+
+    auto *bar = addToolBar(tr("Capture"));
+    bar->setObjectName(QStringLiteral("captureBar"));
+    bar->setIconSize({Theme::iconSize, Theme::iconSize});
+    bar->addActions({region, screen});
+    m_delay = new QSpinBox;
+    m_delay->setRange(0, maxDelaySeconds);
+    m_delay->setSuffix(tr(" s"));
+    m_delay->setSpecialValueText(tr("No delay"));
+    m_delay->setToolTip(tr("Seconds to wait before capturing"));
+    m_delay->setAccessibleName(m_delay->toolTip());
+    // The size hint of some Windows styles cuts the first letter of "No delay".
+    m_delay->setMinimumWidth(m_delay->sizeHint().width() + 2 * m_delay->fontMetrics().averageCharWidth());
+    m_delay->installEventFilter(this);
+    bar->addWidget(m_delay);
+    bar->addSeparator();
+    bar->addActions({openAction, saveAction, copyAction});
+    bar->addSeparator();
+    bar->addActions({undo, redo});
+
+    auto *toolBar = new QToolBar(tr("Tools"));
+    toolBar->setObjectName(QStringLiteral("toolBar"));
+    toolBar->setIconSize({Theme::iconSize, Theme::iconSize});
+    addToolBar(Qt::LeftToolBarArea, toolBar);
+    auto *toolMenu = menuBar()->addMenu(tr("&Tools"));
+    m_tools = new QActionGroup(this);
+    const struct { Tool tool; QString name; Qt::Key key; } tools[] = {
+        {Tool::Select, tr("Select and move"), Qt::Key_V},
+        {Tool::Arrow, tr("Arrow"), Qt::Key_A},
+        {Tool::Line, tr("Line"), Qt::Key_L},
+        {Tool::Rect, tr("Rectangle"), Qt::Key_R},
+        {Tool::Ellipse, tr("Ellipse"), Qt::Key_E},
+        {Tool::Pen, tr("Pen"), Qt::Key_P},
+        {Tool::Highlighter, tr("Highlighter"), Qt::Key_H},
+        {Tool::Text, tr("Text note"), Qt::Key_T},
+        {Tool::Number, tr("Numbered marker"), Qt::Key_N},
+        {Tool::Mosaic, tr("Pixelate"), Qt::Key_M},
+        {Tool::Crop, tr("Crop"), Qt::Key_C},
+    };
+    for (const auto &t : tools) {
+        auto *action = new QAction(toolIcon(t.tool), t.name, m_tools);
+        action->setCheckable(true);
+        action->setShortcut(t.key);
+        action->setToolTip(withShortcut(t.name, t.key));
+        action->setData(int(t.tool));
+        toolBar->addAction(action);
+        toolMenu->addAction(action);
+    }
+    connect(m_tools, &QActionGroup::triggered, this,
+            [this](QAction *action) { selectTool(Tool(action->data().toInt())); });
+}
+
+void MainWindow::createStyleBar()
+{
+    addToolBarBreak();
+    auto *bar = addToolBar(tr("Style"));
+    bar->setObjectName(QStringLiteral("styleBar"));
+    bar->setIconSize({Theme::iconSize, Theme::iconSize});
+    m_colors = new QActionGroup(this);
+    m_colors->setExclusionPolicy(QActionGroup::ExclusionPolicy::ExclusiveOptional);
+    const QStringList names{tr("Red"), tr("Orange"), tr("Yellow"), tr("Green"),
+                            tr("Blue"), tr("Black"), tr("White")};
+    const auto colors = Theme::annotationColors();
+    Q_ASSERT(names.size() == colors.size());
+    for (int i = 0; i < colors.size(); ++i) {
+        auto *action = new QAction(colorIcon(colors.at(i)), names.at(i), m_colors);
+        action->setCheckable(true);
+        action->setData(colors.at(i));
+        bar->addAction(action);
+    }
+    connect(m_colors, &QActionGroup::triggered, this,
+            [this](QAction *action) { setColor(action->data().value<QColor>()); });
+    m_customColor = bar->addAction(tr("Other color..."), this, [this] {
+        const QColor color = QColorDialog::getColor(m_customColor->data().value<QColor>(), this,
+                                                    tr("Annotation color"));
+        if (color.isValid())
+            setColor(color);
+    });
+    bar->addSeparator();
+
+    const auto spin = [this, bar](const QString &name, int min, int max, int value) {
+        auto *box = new QSpinBox;
+        box->setRange(min, max);
+        box->setValue(value);
+        box->setSuffix(QStringLiteral(" px"));
+        box->setToolTip(name);
+        box->setAccessibleName(name);
+        box->installEventFilter(this);
+        auto *label = new QLabel(name);
+        label->setBuddy(box);
+        label->setContentsMargins(6, 0, 4, 0);
+        bar->addWidget(label);
+        bar->addWidget(box);
+        return box;
+    };
+    m_stroke = spin(tr("Thickness"), 1, Theme::maxStroke, Theme::defaultStroke);
+    m_fontSize = spin(tr("Text size"), Theme::minFontSize, Theme::maxFontSize, Theme::defaultFontSize);
+    connect(m_stroke, &QSpinBox::valueChanged, m_canvas, &Canvas::setStroke);
+    connect(m_fontSize, &QSpinBox::valueChanged, m_canvas, &Canvas::setFontSize);
+}
+
+void MainWindow::selectTool(Tool tool)
+{
+    for (QAction *action : m_tools->actions()) {
+        if (action->data().toInt() == int(tool))
+            action->setChecked(true);
+    }
+    m_canvas->setTool(tool);
+    updateStyleBar(nullptr);
+}
+
+void MainWindow::setColor(const QColor &color)
+{
+    m_canvas->setColor(color);
+    for (QAction *action : m_colors->actions())
+        action->setChecked(action->data().value<QColor>() == color);
+    m_customColor->setIcon(colorIcon(color));
+    m_customColor->setData(color);
+}
+
+void MainWindow::updateStyleBar(const Annotation *selected)
+{
+    const Tool kind = selected ? selected->kind : m_canvas->tool();
+    const bool isText = kind == Tool::Text || kind == Tool::Number;
+    m_stroke->setEnabled(!isText);
+    m_fontSize->setEnabled(isText || kind == Tool::Select);
+    m_delete->setEnabled(selected);
+}
+
+void MainWindow::updateActions()
+{
+    const bool loaded = !m_doc->isEmpty();
+    for (QAction *action : std::as_const(m_imageActions))
+        action->setEnabled(loaded);
+    const QSize size = m_doc->state().crop.size();
+    m_info->setText(loaded ? QStringLiteral("%1 × %2   %3%").arg(size.width()).arg(size.height())
+                                 .arg(qRound(m_canvas->zoom() * devicePixelRatioF() * 100))
+                           : QString());
+}
+
+void MainWindow::showTrayIcon()
+{
+    if (!QSystemTrayIcon::isSystemTrayAvailable())
+        return;
+    m_tray = new QSystemTrayIcon(windowIcon(), this);
+    m_tray->setToolTip(QStringLiteral("ShotNote"));
+    auto *menu = new QMenu(this);
+    menu->addAction(tr("Capture area"), this, [this] { captureFromMenu(CaptureMode::Region); });
+    menu->addAction(tr("Capture screen"), this, [this] { captureFromMenu(CaptureMode::Screen); });
+    menu->addSeparator();
+    menu->addAction(tr("Show window"), this, &MainWindow::showWindow);
+    menu->addAction(m_autostartAction);
+    connect(menu, &QMenu::aboutToShow, this,
+            [this] { m_autostartAction->setChecked(m_autostart.isEnabled()); });
+    menu->addAction(tr("Quit"), this, &MainWindow::quit);
+    m_tray->setContextMenu(menu);
+    connect(m_tray, &QSystemTrayIcon::activated, this, [this](QSystemTrayIcon::ActivationReason r) {
+        if (r == QSystemTrayIcon::Trigger)
+            showWindow();
+    });
+    m_tray->show();
+}
+
+void MainWindow::setAutostart(bool enabled)
+{
+    QString error;
+    const bool ok = m_autostart.setEnabled(enabled, &error);
+    m_autostartAction->setChecked(m_autostart.isEnabled());
+    if (!ok)
+        QMessageBox::warning(this, tr("Setting not saved"), error);
+}
+
+void MainWindow::startHidden()
+{
+    if (!m_tray)
+        showMinimized();
+}
+
+void MainWindow::notify(const QString &message, int timeoutMs)
+{
+    statusBar()->showMessage(message, timeoutMs);
+}
+
+void MainWindow::showWindow()
+{
+    if (m_capturing)
+        return;
+    if (isMinimized())
+        showNormal();
+    else
+        show();
+    raise();
+    activateWindow();
+}
+
+void MainWindow::captureFromMenu(CaptureMode mode)
+{
+    capture(mode, m_delay->value() * 1000 + menuFadeMs);
+}
+
+void MainWindow::capture(CaptureMode mode, int delayMs)
+{
+    // A shortcut may arrive while a capture or a dialog is already open.
+    if (m_capturing || QApplication::activeModalWidget())
+        return;
+    m_canvas->commitText();
+    m_capturing = true;
+    m_mode = mode;
+    m_wasVisible = isVisible();
+    if (m_wasVisible) {
+        hideWithoutFade(this);
+        delayMs = qMax(delayMs, hideDelayMs);
+    }
+    QTimer::singleShot(delayMs, m_capturer, &ScreenCapturer::capture);
+}
+
+void MainWindow::onCaptured(const QList<ScreenShot> &shots)
+{
+    if (!m_capturing)
+        return;
+    if (m_mode == CaptureMode::Screen) {
+        endCapture(shotAtCursor(shots).image);
+        return;
+    }
+    auto *selector = new RegionSelector(this);
+    connect(selector, &RegionSelector::selected, this, &MainWindow::endCapture);
+    connect(selector, &RegionSelector::cancelled, this, [this] { endCapture({}); });
+    selector->start(shots);
+}
+
+void MainWindow::endCapture(const QImage &image)
+{
+    m_capturing = false;
+    if (!image.isNull() || m_wasVisible)
+        showWindow();
+    // Asked only now, so that a question never delays the capture itself.
+    if (!image.isNull() && confirmDiscard())
+        setImage(image);
+    emit captureFinished();
+}
+
+void MainWindow::setImage(const QImage &image)
+{
+    m_doc->setImage(image);
+    if (m_canvas->tool() == Tool::Crop || m_canvas->tool() == Tool::Select)
+        selectTool(Tool::Arrow);
+    zoomToFit();
+    m_canvas->setFocus();
+}
+
+void MainWindow::zoomToFit()
+{
+    if (m_doc->isEmpty())
+        return;
+    const QSizeF room = m_scroll->maximumViewportSize();
+    const QSizeF size = m_doc->state().crop.size();
+    const qreal fit = qMin(room.width() / size.width(), room.height() / size.height());
+    m_canvas->setZoom(qMin(fit, 1 / devicePixelRatioF()));
+}
+
+bool MainWindow::confirmDiscard()
+{
+    if (m_doc->undoStack()->isClean())
+        return true;
+    showWindow();
+    QMessageBox box(QMessageBox::Question, tr("Unsaved annotations"),
+                    tr("Save the annotated image first?"), QMessageBox::NoButton, this);
+    QPushButton *saveButton = box.addButton(tr("Save"), QMessageBox::AcceptRole);
+    QPushButton *discard = box.addButton(tr("Discard"), QMessageBox::DestructiveRole);
+    box.setEscapeButton(box.addButton(tr("Cancel"), QMessageBox::RejectRole));
+    box.setDefaultButton(saveButton);
+    box.exec();
+    if (box.clickedButton() == saveButton)
+        return save();
+    return box.clickedButton() == discard;
+}
+
+bool MainWindow::saveImage(const QImage &image, const QString &path, QString *error)
+{
+    QSaveFile file(path);
+    const QByteArray format = QFileInfo(path).suffix().toLatin1();
+    if (!file.open(QIODevice::WriteOnly)) {
+        *error = file.errorString();
+        return false;
+    }
+    if (!image.save(&file, format.constData(), format.toLower() == "png" ? -1 : 92)) {
+        *error = tr("The image could not be written as \"%1\".").arg(QString::fromLatin1(format));
+        return false;
+    }
+    if (!file.commit()) {
+        *error = file.errorString();
+        return false;
+    }
+    return true;
+}
+
+bool MainWindow::save()
+{
+    m_canvas->commitText();
+    if (m_doc->isEmpty())
+        return false;
+    QSettings settings;
+    const QString dirKey = QStringLiteral("saveDir");
+    QString dir = settings.value(dirKey).toString();
+    if (dir.isEmpty() || !QDir(dir).exists())
+        dir = QStandardPaths::writableLocation(QStandardPaths::PicturesLocation);
+    const QString name = QDateTime::currentDateTime().toString(
+        QStringLiteral("'screenshot_'yyyyMMdd_HHmmss'.png'"));
+
+    QFileDialog dialog(this, tr("Save image"), dir, tr("PNG image (*.png);;JPEG image (*.jpg *.jpeg)"));
+    dialog.setAcceptMode(QFileDialog::AcceptSave);
+    dialog.setDefaultSuffix(QStringLiteral("png"));
+    dialog.selectFile(name);
+    connect(&dialog, &QFileDialog::filterSelected, &dialog, [&dialog](const QString &filter) {
+        dialog.setDefaultSuffix(filter.contains(QLatin1String("*.jpg")) ? QStringLiteral("jpg")
+                                                                        : QStringLiteral("png"));
+    });
+    if (dialog.exec() != QDialog::Accepted)
+        return false;
+    const QString path = dialog.selectedFiles().value(0);
+    QString error;
+    if (!saveImage(m_doc->render(), path, &error)) {
+        QMessageBox::warning(this, tr("Save failed"), error);
+        return false;
+    }
+    settings.setValue(dirKey, QFileInfo(path).absolutePath());
+    m_doc->undoStack()->setClean();
+    notify(tr("Saved to %1").arg(QDir::toNativeSeparators(path)));
+    return true;
+}
+
+void MainWindow::copy()
+{
+    m_canvas->commitText();
+    if (m_doc->isEmpty())
+        return;
+    QApplication::clipboard()->setImage(m_doc->render());
+    notify(tr("Image copied to the clipboard"));
+}
+
+void MainWindow::open()
+{
+    m_canvas->commitText();
+    if (!confirmDiscard())
+        return;
+    const QString path = QFileDialog::getOpenFileName(
+        this, tr("Open image"), QStandardPaths::writableLocation(QStandardPaths::PicturesLocation),
+        tr("Images (*.png *.jpg *.jpeg *.bmp *.gif *.webp)"));
+    if (path.isEmpty())
+        return;
+    QImageReader reader(path);
+    reader.setAutoTransform(true);
+    const QImage image = reader.read();
+    if (image.isNull())
+        QMessageBox::warning(this, tr("Open failed"), reader.errorString());
+    else
+        setImage(image);
+}
+
+void MainWindow::paste()
+{
+    const QImage image = QApplication::clipboard()->image();
+    if (image.isNull()) {
+        notify(tr("The clipboard has no image"));
+        return;
+    }
+    m_canvas->commitText();
+    if (confirmDiscard())
+        setImage(image);
+}
+
+void MainWindow::quit()
+{
+    if (m_capturing || QApplication::activeModalWidget())
+        return;
+    m_canvas->commitText();
+    if (confirmDiscard())
+        QApplication::exit();
+}
+
+bool MainWindow::eventFilter(QObject *watched, QEvent *event)
+{
+    // A focused number field would keep undo and redo for its own text.
+    if (event->type() == QEvent::ShortcutOverride && qobject_cast<QSpinBox *>(watched)) {
+        const auto *key = static_cast<QKeyEvent *>(event);
+        if (key->matches(QKeySequence::Undo) || key->matches(QKeySequence::Redo)) {
+            event->ignore();
+            return true;
+        }
+    }
+    return QMainWindow::eventFilter(watched, event);
+}
+
+void MainWindow::closeEvent(QCloseEvent *event)
+{
+    if (m_tray) { // stays available for the shortcuts, with the image kept
+        event->accept();
+        m_tray->showMessage(QStringLiteral("ShotNote"),
+                            tr("Still running here. Use the menu of this icon to quit."));
+        return;
+    }
+    event->ignore();
+    quit();
+}

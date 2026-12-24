@@ -1,0 +1,112 @@
+# ShotNote
+
+[English](README.md) | **Tiếng Việt**
+
+Ứng dụng chụp màn hình và chú thích cho Windows, macOS và Linux, viết bằng C++17 và Qt 6 Widgets.
+
+![Ảnh chụp với mũi tên, khoanh tròn, ghi chú, đánh số, đánh dấu và vùng làm mờ](docs/images/editor.png)
+
+![Kéo để chọn vùng cần chụp](docs/images/select-area.png)
+
+Mới được dựng và kiểm tra trên Windows 10. Mã cho macOS và Linux đã có nhưng chưa được dựng thử trên hai hệ đó.
+
+## Sử dụng
+
+| Việc cần làm | Cách làm |
+| --- | --- |
+| Chụp một vùng | `PrintScreen` hoặc `Ctrl+PrintScreen` (Windows, ở mọi nơi), `Ctrl+N`, menu khay hệ thống |
+| Chụp màn hình có con trỏ | `Ctrl+Shift+N` hoặc `Ctrl+Shift+PrintScreen` (Windows, ở mọi nơi) |
+| Hoàn tác / Làm lại | `Ctrl+Z` / `Ctrl+Y` hoặc `Ctrl+Shift+Z` |
+| Lưu / Sao chép / Dán ảnh | `Ctrl+S` / `Ctrl+C` / `Ctrl+V` |
+| Kết thúc ghi chú | `Ctrl+Enter`, `Esc`, hoặc bấm ra ngoài |
+| Thu phóng | `Ctrl` + lăn chuột, `Ctrl+0` (kích thước thật), `Ctrl+9` (vừa cửa sổ) |
+
+Phím công cụ: `V` chọn, `A` mũi tên, `L` đường thẳng, `R` chữ nhật, `E` khoanh tròn, `P` bút,
+`H` đánh dấu, `T` ghi chú, `N` đánh số, `M` làm mờ, `C` cắt ảnh. Giữ `Shift` khi vẽ để có hình tròn,
+hình vuông hoặc góc 45°.
+
+Khi có khay hệ thống, đóng cửa sổ chỉ ẩn ứng dụng; thoát bằng menu của biểu tượng khay.
+
+### Khởi động cùng máy tính
+
+Bật **Khởi động cùng máy tính** trong menu Tệp hoặc menu của biểu tượng khay (mặc định tắt). Sau khi đăng
+nhập, ứng dụng chạy ẩn ở khay (`shotnote --tray`). Không cần quyền quản trị; thiết lập chỉ áp dụng cho
+tài khoản hiện tại và cho đúng bản đang mở: nếu chuyển thư mục ứng dụng, hãy bật lại. Trước khi xóa ứng dụng,
+hãy tắt mục này.
+
+| Hệ | Nơi lưu |
+| --- | --- |
+| Windows | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, giá trị `shotnote` |
+| macOS | `~/Library/LaunchAgents/io.github.tadangky.shotnote.plist` |
+| Linux | `~/.config/autostart/shotnote.desktop` |
+
+### Phím Print Screen trên Windows
+
+Phím chỉ hoạt động khi ứng dụng đang chạy (kể cả khi ẩn ở khay hệ thống). Vùng chọn hiện ra ngay, không
+theo thời gian hẹn giờ; nếu ảnh cũ có chú thích chưa lưu, ứng dụng hỏi sau khi chụp xong. Trong lúc ứng dụng
+chạy, `PrintScreen` không còn chép màn hình vào bộ nhớ tạm như mặc định của Windows; `Alt+PrintScreen` không
+đổi. Nếu bấm phím mà Windows mở công cụ cắt ảnh của nó, tắt tùy chọn dùng phím Print Screen cho công cụ đó trong Cài đặt > Trợ năng >
+Bàn phím (Windows 10: Cài đặt > Dễ truy cập > Bàn phím), rồi khởi động lại ứng dụng.
+
+### Phím tắt toàn hệ thống trên macOS và Linux
+
+Ứng dụng chỉ tự đăng ký phím tắt trên Windows. Ở hệ khác, gán phím (ví dụ `Print` trên Linux) trong cài đặt
+của hệ điều hành cho lệnh `shotnote --region` hoặc `shotnote --screen`. Nếu ứng dụng đang chạy, lệnh được chuyển
+tới bản đang chạy.
+
+## Dựng
+
+Cần Qt 6.5 trở lên (Widgets, Network, Linguist Tools; Linux thêm DBus) và CMake 3.21 trở lên.
+
+```sh
+git clone https://github.com/tadangky/ShotNote.git
+cd ShotNote
+```
+
+| Việc cần làm | Windows | Linux, macOS |
+| --- | --- | --- |
+| Dựng | `scripts\app.cmd build` | `scripts/app.sh build` |
+| Chạy (tự dựng nếu chưa có) | `scripts\app.cmd run` | `scripts/app.sh run` |
+| Chạy và chụp vùng ngay | `scripts\app.cmd run --region` | `scripts/app.sh run --region` |
+| Chạy test | `scripts\app.cmd test` | `scripts/app.sh test` |
+| Đóng gói vào `dist` | `scripts\app.cmd package` | `scripts/app.sh package` |
+| Xóa `build` và `dist` | `scripts\app.cmd clean` | `scripts/app.sh clean` |
+
+`run` không dựng lại khi đã có bản dựng; sau khi sửa mã, chạy `build` trước. Trên Windows, thoát ứng dụng
+từ khay hệ thống trước khi dựng lại vì file đang chạy bị khóa. Riêng `package` tự đóng ứng dụng đang mở (bằng
+`shotnote --quit`); nếu còn chú thích chưa lưu, ứng dụng sẽ hỏi trước khi thoát.
+
+Script tự tìm bản Qt mới nhất trong `C:\Qt` hoặc `~/Qt` (macOS tìm thêm Homebrew, Linux tìm thêm Qt của hệ
+thống). Đặt `QT_DIR` để chọn bản khác, `BUILD_TYPE=Debug` để dựng bản gỡ lỗi. Bộ Qt MSVC cần chạy từ
+Developer PowerShell. Sau khi đổi `QT_DIR` hoặc `WITH_PORTAL`, chạy `clean` rồi dựng lại.
+
+Trên Linux, cài công cụ và Qt từ kho của bản phân phối, ví dụ Debian/Ubuntu:
+
+```sh
+sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-tools-dev qt6-tools-dev-tools \
+    qt6-l10n-tools libgl1-mesa-dev
+```
+
+CTest chạy không cần màn hình. Để thử chụp màn hình thật, chạy `test_shotnote capturesRealScreen`
+trên máy có desktop. Đặt `SHOT_DIR=<thư mục>` khi chạy test để lưu ảnh giao diện sáng, tối và hẹp.
+
+Sau khi đổi chuỗi hiển thị: `cmake --build build --target update_translations`, rồi dịch trong
+`translations/shotnote_vi.ts`.
+
+## Kiến trúc
+
+- `Document`: ảnh gốc, danh sách chú thích và lịch sử `QUndoStack`. Ảnh gốc không bao giờ bị sửa; mỗi bước
+  hoàn tác lưu trạng thái trước và sau. Tọa độ là điểm ảnh của ảnh gốc.
+- `Canvas`: hiển thị và biến thao tác chuột, phím thành các bước hoàn tác được.
+- `ScreenCapturer`: `QScreen::grabWindow` trên Windows, macOS và X11; `PortalCapture` (xdg-desktop-portal)
+  trên Wayland. Bật bằng `WITH_PORTAL`, mặc định chỉ bật trên Linux.
+- `RegionSelector`: một lớp phủ trên mỗi màn hình. Một vùng chọn không trải qua hai màn hình.
+- "Làm mờ" lấy trung bình từng khối nên ảnh xuất ra không còn điểm ảnh gốc, nhưng chữ lớn vẫn có thể đoán
+  được. Với mật khẩu hoặc dữ liệu nhạy cảm, hãy cắt bỏ vùng đó.
+
+macOS cần quyền Ghi màn hình (Screen Recording) cho ứng dụng.
+
+## Giấy phép
+
+Mã nguồn dùng [giấy phép MIT](LICENSE). Bản đóng gói có kèm các thư viện Qt, vốn có giấy phép riêng (LGPLv3
+với các module dùng ở đây).

@@ -1,0 +1,123 @@
+#include "hotkeys.h"
+#include "icons.h"
+#include "mainwindow.h"
+
+#include <QApplication>
+#include <QCommandLineParser>
+#include <QCryptographicHash>
+#include <QDir>
+#include <QLocalServer>
+#include <QLocalSocket>
+#include <QLocale>
+#include <QTranslator>
+
+namespace {
+
+constexpr int ipcTimeoutMs = 1000;
+
+// One server per user, so accounts on the same machine do not collide.
+QString serverName()
+{
+    const QByteArray home = QDir::homePath().toUtf8();
+    return QLatin1String("shotnote-")
+        + QString::fromLatin1(QCryptographicHash::hash(home, QCryptographicHash::Sha1).toHex().left(12));
+}
+
+bool sendToRunningInstance(const QByteArray &command)
+{
+    QLocalSocket socket;
+    socket.connectToServer(serverName());
+    if (!socket.waitForConnected(ipcTimeoutMs))
+        return false;
+    socket.write(command + '\n');
+    socket.waitForBytesWritten(ipcTimeoutMs);
+    socket.disconnectFromServer();
+    return true;
+}
+
+void run(MainWindow &window, const QByteArray &command)
+{
+    if (command == "region")
+        window.capture(CaptureMode::Region);
+    else if (command == "screen")
+        window.capture(CaptureMode::Screen);
+    else if (command == "show")
+        window.showWindow();
+    else if (command == "quit")
+        window.quit();
+}
+
+} // namespace
+
+int main(int argc, char *argv[])
+{
+    QApplication app(argc, argv);
+    QApplication::setOrganizationName(QStringLiteral("shotnote"));
+    QApplication::setApplicationName(QStringLiteral("shotnote"));
+    QApplication::setApplicationVersion(QStringLiteral(APP_VERSION));
+    QApplication::setWindowIcon(appIcon());
+    QApplication::setQuitOnLastWindowClosed(false); // the window hides while capturing
+
+    QTranslator translator;
+    if (translator.load(QLocale(), QStringLiteral("shotnote"), QStringLiteral("_"),
+                        QStringLiteral(":/i18n")))
+        QApplication::installTranslator(&translator);
+    QApplication::setApplicationDisplayName(QStringLiteral("ShotNote"));
+
+    QCommandLineParser parser;
+    parser.addHelpOption();
+    parser.addVersionOption();
+    const QCommandLineOption region(QStringLiteral("region"),
+                                    QCoreApplication::translate("main", "Capture an area."));
+    const QCommandLineOption screen(QStringLiteral("screen"),
+                                    QCoreApplication::translate("main", "Capture the current screen."));
+    const QCommandLineOption quit(QStringLiteral("quit"),
+                                  QCoreApplication::translate("main", "Quit the running app."));
+    const QCommandLineOption tray(QStringLiteral("tray"),
+                                  QCoreApplication::translate("main", "Start hidden in the system tray."));
+    parser.addOptions({region, screen, quit, tray});
+    parser.process(app);
+    const QByteArray command = parser.isSet(quit) ? "quit"
+        : parser.isSet(region) ? "region" : parser.isSet(screen) ? "screen"
+        : parser.isSet(tray) ? "tray" : "show";
+
+    if (sendToRunningInstance(command) || command == "quit")
+        return 0;
+
+    ScreenCapturer capturer;
+    MainWindow window(&capturer);
+    window.showTrayIcon();
+    if (command == "tray")
+        window.startHidden();
+
+    QLocalServer server;
+    server.setSocketOptions(QLocalServer::UserAccessOption);
+    QLocalServer::removeServer(serverName()); // left over from a crash
+    server.listen(serverName());
+    QObject::connect(&server, &QLocalServer::newConnection, &window, [&] {
+        QLocalSocket *socket = server.nextPendingConnection();
+        QObject::connect(socket, &QLocalSocket::disconnected, socket, &QObject::deleteLater);
+        const auto read = [socket, &window] {
+            if (socket->canReadLine())
+                run(window, socket->readLine().trimmed());
+        };
+        QObject::connect(socket, &QLocalSocket::readyRead, &window, read);
+        read();
+    });
+
+    Hotkeys hotkeys;
+    QObject::connect(&hotkeys, &Hotkeys::regionRequested, &window,
+                     [&] { window.capture(CaptureMode::Region); });
+    QObject::connect(&hotkeys, &Hotkeys::screenRequested, &window,
+                     [&] { window.capture(CaptureMode::Screen); });
+    const QStringList taken = hotkeys.registerAll();
+    if (!taken.isEmpty()) {
+        window.notify(QCoreApplication::translate(
+                          "main", "Used by another program: %1. On Windows 11, check Settings > "
+                                  "Accessibility > Keyboard > Print Screen.")
+                          .arg(taken.join(QLatin1String(", "))), 0);
+    }
+
+    run(window, command);
+    return QApplication::exec();
+}

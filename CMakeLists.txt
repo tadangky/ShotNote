@@ -1,0 +1,98 @@
+cmake_minimum_required(VERSION 3.21)
+project(shotnote VERSION 0.1.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets Network LinguistTools)
+qt_standard_project_setup(I18N_TRANSLATED_LANGUAGES vi)
+
+# Wayland does not let applications read the screen; the desktop portal does.
+if(UNIX AND NOT APPLE)
+    set(portal_default ON)
+else()
+    set(portal_default OFF)
+endif()
+option(WITH_PORTAL "Build the xdg-desktop-portal backend (needs Qt DBus)" ${portal_default})
+
+qt_add_library(capture_core STATIC
+    src/annotation.cpp src/annotation.h
+    src/autostart.cpp src/autostart.h
+    src/canvas.cpp src/canvas.h
+    src/document.cpp src/document.h
+    src/hotkeys.cpp src/hotkeys.h
+    src/icons.cpp src/icons.h
+    src/mainwindow.cpp src/mainwindow.h
+    src/regionselector.cpp src/regionselector.h
+    src/screencapturer.cpp src/screencapturer.h
+    src/theme.h
+)
+target_include_directories(capture_core PUBLIC src)
+target_link_libraries(capture_core PUBLIC Qt6::Widgets)
+target_compile_definitions(capture_core PUBLIC APP_VERSION="${PROJECT_VERSION}")
+if(MSVC)
+    target_compile_options(capture_core PRIVATE /W4)
+else()
+    target_compile_options(capture_core PRIVATE -Wall -Wextra)
+endif()
+
+if(WIN32)
+    target_link_libraries(capture_core PRIVATE dwmapi)
+endif()
+if(APPLE)
+    target_link_libraries(capture_core PRIVATE "-framework CoreGraphics")
+endif()
+
+if(WITH_PORTAL)
+    find_package(Qt6 REQUIRED COMPONENTS DBus)
+    target_sources(capture_core PRIVATE src/portalcapture.cpp src/portalcapture.h)
+    target_link_libraries(capture_core PRIVATE Qt6::DBus)
+    target_compile_definitions(capture_core PRIVATE HAS_PORTAL)
+endif()
+
+qt_add_executable(shotnote src/main.cpp)
+target_link_libraries(shotnote PRIVATE capture_core Qt6::Network)
+if(WIN32)
+    enable_language(RC)
+    target_sources(shotnote PRIVATE resources/app.rc) # the icon Explorer shows
+    set_source_files_properties(resources/app.rc PROPERTIES
+        OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/resources/app.ico")
+endif()
+set_target_properties(shotnote PROPERTIES
+    WIN32_EXECUTABLE ON
+    MACOSX_BUNDLE ON
+    MACOSX_BUNDLE_GUI_IDENTIFIER io.github.tadangky.shotnote
+)
+qt_add_translations(shotnote
+    SOURCE_TARGETS capture_core shotnote
+    # Listed so that updating on Windows or macOS keeps the Linux-only strings.
+    SOURCES src/portalcapture.cpp src/portalcapture.h
+    TS_FILES translations/shotnote_vi.ts
+    RESOURCE_PREFIX /i18n
+)
+
+include(GNUInstallDirs)
+install(TARGETS shotnote
+    BUNDLE DESTINATION .
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+)
+qt_generate_deploy_app_script(TARGET shotnote OUTPUT_SCRIPT deploy_script NO_UNSUPPORTED_PLATFORM_ERROR)
+install(SCRIPT ${deploy_script})
+
+include(CTest)
+if(BUILD_TESTING)
+    find_package(Qt6 REQUIRED COMPONENTS Test)
+    qt_add_executable(test_shotnote tests/test_shotnote.cpp)
+    target_link_libraries(test_shotnote PRIVATE capture_core Qt6::Test)
+    target_compile_definitions(test_shotnote PRIVATE
+        VI_QM="${CMAKE_CURRENT_BINARY_DIR}/shotnote_vi.qm")
+    add_test(NAME test_shotnote COMMAND test_shotnote)
+    set_tests_properties(test_shotnote PROPERTIES
+        TIMEOUT 120
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    if(WIN32) # the offscreen platform has no system fonts there
+        file(TO_CMAKE_PATH "$ENV{WINDIR}/Fonts" font_dir)
+        set_property(TEST test_shotnote APPEND PROPERTY
+            ENVIRONMENT "QT_QPA_FONTDIR=${font_dir}")
+    endif()
+endif()
