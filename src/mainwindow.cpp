@@ -79,11 +79,16 @@ MainWindow::MainWindow(ScreenCapturer *capturer, QWidget *parent)
     createActions();
     createStyleBar();
     for (QToolBar *bar : findChildren<QToolBar *>()) {
-        bar->setMovable(false);
         // Qt's own arrow for the hidden buttons is black, also on a dark bar.
-        if (auto *more = bar->findChild<QToolButton *>(QStringLiteral("qt_toolbar_ext_button")))
-            more->setIcon(glyphIcon(bar->orientation() == Qt::Horizontal ? Glyph::MoreRight
-                                                                         : Glyph::MoreDown));
+        // Qt sets it again when the bar is moved to another side.
+        if (auto *more = bar->findChild<QToolButton *>(QStringLiteral("qt_toolbar_ext_button"))) {
+            const auto setArrow = [more](Qt::Orientation orientation) {
+                more->setIcon(glyphIcon(orientation == Qt::Horizontal ? Glyph::MoreRight
+                                                                      : Glyph::MoreDown));
+            };
+            connect(bar, &QToolBar::orientationChanged, more, setArrow);
+            setArrow(bar->orientation());
+        }
     }
     m_info = new QLabel;
     statusBar()->setSizeGripEnabled(false);

@@ -35,6 +35,9 @@ hình vuông hoặc góc 45°.
 bấm `Enter`, bấm đúp vào vùng hoặc dùng nút **Cắt ảnh**. `Esc` để bỏ vùng chọn. Khi chưa cắt, lưu và sao chép vẫn lấy
 toàn bộ ảnh.
 
+Kéo tay nắm chấm nhỏ ở đầu thanh công cụ để chuyển thanh sang cạnh khác của cửa sổ hoặc để nổi riêng. Vị trí không
+được lưu lại khi thoát hẳn ứng dụng.
+
 Khi đóng cửa sổ, ứng dụng hỏi có lưu ảnh chưa lưu không, rồi tiếp tục chạy ngầm để nhận phím tắt. Ứng dụng
 không có biểu tượng ở khay hệ thống: mở lại ứng dụng để hiện cửa sổ. Muốn tắt hẳn, dùng Tệp > Thoát (`Ctrl+Q`)
 hoặc chạy `shotnote --quit`.

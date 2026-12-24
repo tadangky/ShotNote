@@ -60,6 +60,9 @@ To crop, press `C` and drag over the area to keep. Drag its handles to resize it
 press `Enter`, double-click it or use the **Crop** button. `Esc` drops the area. Until you crop, saving and
 copying still use the whole image.
 
+Drag a toolbar by its dotted handle to move it to another side of the window or let it float. The positions are
+not saved when the app quits.
+
 Closing the window asks whether to save an unsaved image, then leaves the app running in the background, ready
 for the shortcuts. There is no tray icon: start the app again to open the window. To stop the app, use
 File > Quit (`Ctrl+Q`) or run `shotnote --quit`.

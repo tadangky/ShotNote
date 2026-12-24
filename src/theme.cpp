@@ -55,8 +55,11 @@ QString styleSheetFor(const Scheme &s)
     // button-layout 0 is the Windows order. Linux desktops would each use their own.
     return QStringLiteral(R"(
 QToolBar { background: %surface; border: none; border-bottom: 1px solid %border; padding: 4px 6px; spacing: 2px; }
-QToolBar#toolBar { border-bottom: none; border-right: 1px solid %border; padding: 6px 4px; }
+QToolBar:left { border-bottom: none; border-right: 1px solid %border; }
+QToolBar:right { border-bottom: none; border-left: 1px solid %border; }
+QToolBar:bottom { border-bottom: none; border-top: 1px solid %border; }
 QToolBar::separator:horizontal { background: %border; width: 1px; margin: 6px 6px; }
+QToolBar::separator:vertical { background: %border; height: 1px; margin: 6px 6px; }
 QToolBar QToolButton { background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 4px; }
 QToolBar QToolButton:hover, QToolBar QToolButton:pressed { background: %hover; }
 QToolBar QToolButton:checked { background: %checked; border-color: %outline; }

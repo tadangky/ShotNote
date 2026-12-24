@@ -24,6 +24,7 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTimer>
+#include <QToolBar>
 #include <QToolButton>
 #include <QTranslator>
 #include <QWindow>
@@ -333,6 +334,53 @@ private slots:
         QTRY_VERIFY(!button->isVisible()); // after the bar is laid out again
         QCOMPARE(window.document()->render().size(), QSize(100, 100));
         QCOMPARE(c->tool(), Tool::Select);
+    }
+
+    void toolBarsCanBeMoved()
+    {
+        const QPalette old = QApplication::palette();
+        const QString oldStyle = QApplication::style()->name();
+        QApplication::setStyle(QStringLiteral("Fusion"));
+        Theme::apply(false);
+        const auto restore = qScopeGuard([&] {
+            qApp->setStyleSheet({});
+            QApplication::setStyle(oldStyle);
+            QApplication::setPalette(old);
+        });
+        FakeCapturer capturer;
+        MainWindow window(&capturer);
+        window.resize(1000, 700);
+        window.show();
+        window.setImage(whiteImage(400, 300));
+        const auto bars = window.findChildren<QToolBar *>();
+        QCOMPARE(bars.size(), 3);
+        for (QToolBar *bar : bars)
+            QVERIFY2(bar->isMovable(), qPrintable(bar->objectName()));
+        const QString dir = qEnvironmentVariable("SHOT_DIR");
+        const struct { Qt::ToolBarArea area; const char *name; } places[] = {
+            {Qt::RightToolBarArea, "right"}, {Qt::BottomToolBarArea, "bottom"},
+            {Qt::TopToolBarArea, "top"}, {Qt::LeftToolBarArea, "left"}};
+        for (QToolBar *bar : bars) {
+            auto *more = bar->findChild<QToolButton *>(QStringLiteral("qt_toolbar_ext_button"));
+            QVERIFY(more);
+            const Qt::ToolBarArea home = window.toolBarArea(bar);
+            QHash<Qt::Orientation, QImage> arrows;
+            for (const auto &place : places) {
+                window.addToolBar(place.area, bar);
+                QCoreApplication::processEvents();
+                const bool vertical = place.area == Qt::LeftToolBarArea || place.area == Qt::RightToolBarArea;
+                QCOMPARE(bar->orientation(), vertical ? Qt::Vertical : Qt::Horizontal);
+                const QImage arrow = more->icon().pixmap(24).toImage();
+                if (!arrows.contains(bar->orientation()))
+                    arrows.insert(bar->orientation(), arrow);
+                QCOMPARE(arrow, arrows.value(bar->orientation()));
+                if (!dir.isEmpty())
+                    QVERIFY(window.grab().save(dir + QStringLiteral("/%1_%2.png")
+                                                         .arg(bar->objectName(), QLatin1String(place.name))));
+            }
+            QVERIFY(arrows.value(Qt::Vertical) != arrows.value(Qt::Horizontal));
+            window.addToolBar(home, bar);
+        }
     }
 
     void pixelateRemovesDetail()
