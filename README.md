@@ -51,10 +51,14 @@ While selecting an area, click without dragging to take the whole screen, or pre
 | `A` | Arrow | `T` | Text note |
 | `L` | Line | `N` | Numbered marker |
 | `R` | Rectangle | `M` | Pixelate |
-| `E` | Ellipse | `C` | Crop |
+| `E` | Ellipse | `C` | Select and crop |
 | `P` | Pen | | |
 
 Hold `Shift` while drawing for circles, squares and 45° lines.
+
+To crop, press `C` and drag over the area to keep. Drag its handles to resize it or its inside to move it, then
+press `Enter`, double-click it or use the **Crop** button. `Esc` drops the area. Until you crop, saving and
+copying still use the whole image.
 
 Closing the window asks whether to save an unsaved image, then leaves the app running in the background, ready
 for the shortcuts. There is no tray icon: start the app again to open the window. To stop the app, use

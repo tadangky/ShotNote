@@ -4,69 +4,69 @@
 <context>
     <name>Canvas</name>
     <message>
-        <location filename="../src/canvas.cpp" line="60"/>
+        <location filename="../src/canvas.cpp" line="70"/>
         <source>Change color</source>
         <translation>Đổi màu</translation>
     </message>
     <message>
-        <location filename="../src/canvas.cpp" line="70"/>
+        <location filename="../src/canvas.cpp" line="80"/>
         <source>Change thickness</source>
         <translation>Đổi độ dày</translation>
     </message>
     <message>
-        <location filename="../src/canvas.cpp" line="83"/>
+        <location filename="../src/canvas.cpp" line="93"/>
         <source>Change text size</source>
         <translation>Đổi cỡ chữ</translation>
     </message>
     <message>
-        <location filename="../src/canvas.cpp" line="185"/>
+        <location filename="../src/canvas.cpp" line="274"/>
         <source>Capture the screen or open an image to start annotating.</source>
         <translation>Chụp màn hình hoặc mở một ảnh để bắt đầu chú thích.</translation>
     </message>
     <message>
-        <location filename="../src/canvas.cpp" line="266"/>
+        <location filename="../src/canvas.cpp" line="370"/>
         <source>Add number</source>
         <translation>Thêm số thứ tự</translation>
     </message>
     <message>
-        <location filename="../src/canvas.cpp" line="311"/>
-        <location filename="../src/canvas.cpp" line="388"/>
+        <location filename="../src/canvas.cpp" line="425"/>
+        <location filename="../src/canvas.cpp" line="502"/>
         <source>Move</source>
         <translation>Di chuyển</translation>
     </message>
     <message>
-        <location filename="../src/canvas.cpp" line="311"/>
+        <location filename="../src/canvas.cpp" line="425"/>
         <source>Resize</source>
         <translation>Đổi kích thước</translation>
     </message>
     <message>
-        <location filename="../src/canvas.cpp" line="329"/>
+        <location filename="../src/canvas.cpp" line="244"/>
         <source>Crop</source>
         <translation>Cắt ảnh</translation>
     </message>
     <message>
-        <location filename="../src/canvas.cpp" line="333"/>
+        <location filename="../src/canvas.cpp" line="436"/>
         <source>Draw</source>
         <translation>Vẽ</translation>
     </message>
     <message>
-        <location filename="../src/canvas.cpp" line="394"/>
-        <location filename="../src/canvas.cpp" line="448"/>
+        <location filename="../src/canvas.cpp" line="508"/>
+        <location filename="../src/canvas.cpp" line="562"/>
         <source>Delete</source>
         <translation>Xóa</translation>
     </message>
     <message>
-        <location filename="../src/canvas.cpp" line="401"/>
+        <location filename="../src/canvas.cpp" line="515"/>
         <source>Note text</source>
         <translation>Nội dung ghi chú</translation>
     </message>
     <message>
-        <location filename="../src/canvas.cpp" line="450"/>
+        <location filename="../src/canvas.cpp" line="564"/>
         <source>Edit note</source>
         <translation>Sửa ghi chú</translation>
     </message>
     <message>
-        <location filename="../src/canvas.cpp" line="452"/>
+        <location filename="../src/canvas.cpp" line="566"/>
         <source>Add note</source>
         <translation>Thêm ghi chú</translation>
     </message>
@@ -74,380 +74,391 @@
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../src/mainwindow.cpp" line="87"/>
+        <location filename="../src/mainwindow.cpp" line="97"/>
         <source>Capture failed</source>
         <translation>Không chụp được</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="112"/>
+        <location filename="../src/mainwindow.cpp" line="123"/>
         <source>Capture area</source>
         <translation>Chụp một vùng</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="114"/>
+        <location filename="../src/mainwindow.cpp" line="125"/>
         <source>Capture screen</source>
         <translation>Chụp toàn màn hình</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="116"/>
+        <location filename="../src/mainwindow.cpp" line="127"/>
         <source>Open image...</source>
         <translation>Mở ảnh...</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="117"/>
+        <location filename="../src/mainwindow.cpp" line="128"/>
         <source>Save as...</source>
         <translation>Lưu thành...</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="118"/>
+        <location filename="../src/mainwindow.cpp" line="129"/>
         <source>Copy image</source>
         <translation>Sao chép ảnh</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="121"/>
-        <location filename="../src/mainwindow.cpp" line="135"/>
+        <location filename="../src/mainwindow.cpp" line="132"/>
+        <location filename="../src/mainwindow.cpp" line="146"/>
         <source>Undo</source>
         <translation>Hoàn tác</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="125"/>
-        <location filename="../src/mainwindow.cpp" line="138"/>
+        <location filename="../src/mainwindow.cpp" line="136"/>
+        <location filename="../src/mainwindow.cpp" line="149"/>
         <source>Redo</source>
         <translation>Làm lại</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="135"/>
+        <location filename="../src/mainwindow.cpp" line="146"/>
         <source>Undo: %1</source>
         <translation>Hoàn tác: %1</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="138"/>
+        <location filename="../src/mainwindow.cpp" line="149"/>
         <source>Redo: %1</source>
         <translation>Làm lại: %1</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="141"/>
+        <location filename="../src/mainwindow.cpp" line="152"/>
         <source>&amp;File</source>
         <translation>&amp;Tệp</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="146"/>
+        <location filename="../src/mainwindow.cpp" line="157"/>
         <source>Start with the computer</source>
         <translation>Khởi động cùng máy tính</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="153"/>
+        <location filename="../src/mainwindow.cpp" line="164"/>
         <source>Quit</source>
         <translation>Thoát</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="157"/>
+        <location filename="../src/mainwindow.cpp" line="168"/>
         <source>&amp;Edit</source>
         <translation>&amp;Sửa</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="161"/>
+        <location filename="../src/mainwindow.cpp" line="172"/>
         <source>Paste image</source>
         <translation>Dán ảnh</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="162"/>
+        <location filename="../src/mainwindow.cpp" line="173"/>
         <source>Delete annotation</source>
         <translation>Xóa chú thích</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="165"/>
+        <location filename="../src/mainwindow.cpp" line="176"/>
         <source>&amp;View</source>
         <translation>&amp;Xem</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="166"/>
+        <location filename="../src/mainwindow.cpp" line="177"/>
         <source>Zoom in</source>
         <translation>Phóng to</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="168"/>
+        <location filename="../src/mainwindow.cpp" line="179"/>
         <source>Zoom out</source>
         <translation>Thu nhỏ</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="170"/>
+        <location filename="../src/mainwindow.cpp" line="181"/>
         <source>Actual size</source>
         <translation>Kích thước thật</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="172"/>
+        <location filename="../src/mainwindow.cpp" line="183"/>
         <source>Fit to window</source>
         <translation>Vừa cửa sổ</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="176"/>
+        <location filename="../src/mainwindow.cpp" line="187"/>
         <source>Capture</source>
         <translation>Chụp</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="182"/>
+        <location filename="../src/mainwindow.cpp" line="201"/>
         <source> s</source>
         <translation> giây</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="183"/>
+        <location filename="../src/mainwindow.cpp" line="202"/>
         <source>No delay</source>
         <translation>Chụp ngay</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="184"/>
+        <location filename="../src/mainwindow.cpp" line="203"/>
         <source>Seconds to wait before capturing</source>
         <translation>Số giây chờ trước khi chụp</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="195"/>
+        <location filename="../src/mainwindow.cpp" line="214"/>
         <source>Tools</source>
         <translation>Công cụ</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="199"/>
+        <location filename="../src/mainwindow.cpp" line="218"/>
         <source>&amp;Tools</source>
         <translation>&amp;Công cụ</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="202"/>
+        <location filename="../src/mainwindow.cpp" line="221"/>
         <source>Select and move</source>
         <translation>Chọn và di chuyển</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="203"/>
+        <location filename="../src/mainwindow.cpp" line="222"/>
         <source>Arrow</source>
         <translation>Mũi tên</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="204"/>
+        <location filename="../src/mainwindow.cpp" line="223"/>
         <source>Line</source>
         <translation>Đường thẳng</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="205"/>
+        <location filename="../src/mainwindow.cpp" line="224"/>
         <source>Rectangle</source>
         <translation>Hình chữ nhật</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="206"/>
+        <location filename="../src/mainwindow.cpp" line="225"/>
         <source>Ellipse</source>
         <translation>Khoanh tròn</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="207"/>
+        <location filename="../src/mainwindow.cpp" line="226"/>
         <source>Pen</source>
         <translation>Bút vẽ</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="208"/>
+        <location filename="../src/mainwindow.cpp" line="227"/>
         <source>Highlighter</source>
         <translation>Bút đánh dấu</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="209"/>
+        <location filename="../src/mainwindow.cpp" line="228"/>
         <source>Text note</source>
         <translation>Ghi chú</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="210"/>
+        <location filename="../src/mainwindow.cpp" line="229"/>
         <source>Numbered marker</source>
         <translation>Đánh số thứ tự</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="211"/>
+        <location filename="../src/mainwindow.cpp" line="230"/>
         <source>Pixelate</source>
         <translation>Làm mờ ô vuông</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="212"/>
+        <location filename="../src/mainwindow.cpp" line="231"/>
+        <source>Select and crop</source>
+        <translation>Chọn và cắt</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="302"/>
         <source>Crop</source>
         <translation>Cắt ảnh</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="226"/>
+        <location filename="../src/mainwindow.cpp" line="245"/>
         <source>&amp;Help</source>
         <translation>T&amp;rợ giúp</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="227"/>
-        <location filename="../src/mainwindow.cpp" line="332"/>
+        <location filename="../src/mainwindow.cpp" line="246"/>
+        <location filename="../src/mainwindow.cpp" line="372"/>
         <source>About ShotNote</source>
         <translation>Giới thiệu ShotNote</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="234"/>
+        <location filename="../src/mainwindow.cpp" line="253"/>
         <source>Style</source>
         <translation>Kiểu nét</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="239"/>
+        <location filename="../src/mainwindow.cpp" line="258"/>
         <source>Red</source>
         <translation>Đỏ</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="239"/>
+        <location filename="../src/mainwindow.cpp" line="258"/>
         <source>Orange</source>
         <translation>Cam</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="239"/>
+        <location filename="../src/mainwindow.cpp" line="258"/>
         <source>Yellow</source>
         <translation>Vàng</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="239"/>
+        <location filename="../src/mainwindow.cpp" line="258"/>
         <source>Green</source>
         <translation>Xanh lá</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="240"/>
+        <location filename="../src/mainwindow.cpp" line="259"/>
         <source>Blue</source>
         <translation>Xanh dương</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="240"/>
+        <location filename="../src/mainwindow.cpp" line="259"/>
         <source>Black</source>
         <translation>Đen</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="240"/>
+        <location filename="../src/mainwindow.cpp" line="259"/>
         <source>White</source>
         <translation>Trắng</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="251"/>
+        <location filename="../src/mainwindow.cpp" line="270"/>
         <source>Other color...</source>
         <translation>Màu khác...</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="253"/>
+        <location filename="../src/mainwindow.cpp" line="272"/>
         <source>Annotation color</source>
         <translation>Màu chú thích</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="274"/>
+        <location filename="../src/mainwindow.cpp" line="293"/>
         <source>Thickness</source>
         <translation>Độ dày</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="275"/>
+        <location filename="../src/mainwindow.cpp" line="294"/>
         <source>Text size</source>
         <translation>Cỡ chữ</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="325"/>
+        <location filename="../src/mainwindow.cpp" line="323"/>
+        <source>Drag over the area to keep, adjust it, then press Enter to crop.</source>
+        <translation>Kéo để chọn vùng cần giữ, chỉnh lại nếu cần, rồi bấm Enter để cắt.</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="365"/>
         <source>Setting not saved</source>
         <translation>Không lưu được thiết lập</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="336"/>
+        <location filename="../src/mainwindow.cpp" line="376"/>
         <source>Take screenshots and annotate them.</source>
         <translation>Chụp màn hình và chú thích lên ảnh.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="340"/>
+        <location filename="../src/mainwindow.cpp" line="380"/>
         <source>Released under the MIT License.</source>
         <translation>Phát hành theo giấy phép MIT.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="341"/>
+        <location filename="../src/mainwindow.cpp" line="381"/>
         <source>Uses Qt %1 under the LGPLv3.</source>
         <translation>Dùng Qt %1 theo giấy phép LGPLv3.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="342"/>
+        <location filename="../src/mainwindow.cpp" line="382"/>
         <source>Source code on GitHub</source>
         <translation>Mã nguồn trên GitHub</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="343"/>
+        <location filename="../src/mainwindow.cpp" line="383"/>
         <source>Close</source>
         <translation>Đóng</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="433"/>
+        <location filename="../src/mainwindow.cpp" line="473"/>
         <source>Unsaved annotations</source>
         <translation>Chú thích chưa lưu</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="433"/>
+        <location filename="../src/mainwindow.cpp" line="473"/>
         <source>Save the annotated image first?</source>
         <translation>Lưu ảnh đã chú thích trước khi tiếp tục?</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="444"/>
+        <location filename="../src/mainwindow.cpp" line="484"/>
         <source>Unsaved image</source>
         <translation>Ảnh chưa lưu</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="444"/>
+        <location filename="../src/mainwindow.cpp" line="484"/>
         <source>Save the image before closing?</source>
         <translation>Lưu ảnh trước khi đóng?</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="451"/>
+        <location filename="../src/mainwindow.cpp" line="491"/>
         <source>Save</source>
         <translation>Lưu</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="452"/>
+        <location filename="../src/mainwindow.cpp" line="492"/>
         <source>Discard</source>
         <translation>Không lưu</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="453"/>
+        <location filename="../src/mainwindow.cpp" line="309"/>
+        <location filename="../src/mainwindow.cpp" line="493"/>
         <source>Cancel</source>
         <translation>Hủy</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="470"/>
+        <location filename="../src/mainwindow.cpp" line="510"/>
         <source>The image could not be written as &quot;%1&quot;.</source>
         <translation>Không ghi được ảnh với định dạng &quot;%1&quot;.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="493"/>
+        <location filename="../src/mainwindow.cpp" line="533"/>
         <source>Save image</source>
         <translation>Lưu ảnh</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="493"/>
+        <location filename="../src/mainwindow.cpp" line="533"/>
         <source>PNG image (*.png);;JPEG image (*.jpg *.jpeg)</source>
         <translation>Ảnh PNG (*.png);;Ảnh JPEG (*.jpg *.jpeg)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="506"/>
+        <location filename="../src/mainwindow.cpp" line="546"/>
         <source>Save failed</source>
         <translation>Không lưu được</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="512"/>
+        <location filename="../src/mainwindow.cpp" line="552"/>
         <source>Saved to %1</source>
         <translation>Đã lưu vào %1</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="522"/>
+        <location filename="../src/mainwindow.cpp" line="562"/>
         <source>Image copied to the clipboard</source>
         <translation>Đã sao chép ảnh vào bộ nhớ tạm</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="531"/>
+        <location filename="../src/mainwindow.cpp" line="571"/>
         <source>Open image</source>
         <translation>Mở ảnh</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="532"/>
+        <location filename="../src/mainwindow.cpp" line="572"/>
         <source>Images (*.png *.jpg *.jpeg *.bmp *.gif *.webp)</source>
         <translation>Ảnh (*.png *.jpg *.jpeg *.bmp *.gif *.webp)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="539"/>
+        <location filename="../src/mainwindow.cpp" line="579"/>
         <source>Open failed</source>
         <translation>Không mở được</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="550"/>
+        <location filename="../src/mainwindow.cpp" line="590"/>
         <source>The clipboard has no image</source>
         <translation>Bộ nhớ tạm không có ảnh</translation>
     </message>
@@ -499,27 +510,27 @@
 <context>
     <name>main</name>
     <message>
-        <location filename="../src/main.cpp" line="71"/>
+        <location filename="../src/main.cpp" line="73"/>
         <source>Capture an area.</source>
         <translation>Chụp một vùng.</translation>
     </message>
     <message>
-        <location filename="../src/main.cpp" line="73"/>
+        <location filename="../src/main.cpp" line="75"/>
         <source>Capture the current screen.</source>
         <translation>Chụp màn hình hiện tại.</translation>
     </message>
     <message>
-        <location filename="../src/main.cpp" line="75"/>
+        <location filename="../src/main.cpp" line="77"/>
         <source>Quit the running app.</source>
         <translation>Thoát ứng dụng đang chạy.</translation>
     </message>
     <message>
-        <location filename="../src/main.cpp" line="78"/>
+        <location filename="../src/main.cpp" line="80"/>
         <source>Start in the background, without a window.</source>
         <translation>Chạy ngầm, không mở cửa sổ.</translation>
     </message>
     <message>
-        <location filename="../src/main.cpp" line="113"/>
+        <location filename="../src/main.cpp" line="115"/>
         <source>Used by another program: %1. On Windows 11, check Settings &gt; Accessibility &gt; Keyboard &gt; Print Screen.</source>
         <translation>Chương trình khác đang giữ phím: %1. Trên Windows 11, xem Cài đặt &gt; Trợ năng &gt; Bàn phím &gt; Print Screen.</translation>
     </message>

@@ -32,6 +32,11 @@ public:
     void commitText();
     void deleteSelected();
 
+    // The area chosen with the crop tool. The image changes only in applyCrop().
+    QRect cropArea() const { return m_cropArea.toRect(); }
+    void applyCrop();
+    void cancelCrop();
+
     QPointF toImage(QPointF widgetPos) const;
     QPointF toWidget(QPointF imagePos) const;
 
@@ -41,6 +46,7 @@ signals:
     void toolChangeRequested(Tool tool);
     void selectionChanged(const Annotation *item); // nullptr when nothing is selected
     void zoomChanged(qreal zoom);
+    void cropAreaChanged(); // may be empty
 
 protected:
     void paintEvent(QPaintEvent *event) override;
@@ -60,6 +66,9 @@ private:
     int itemAt(QPointF imagePos) const;
     int handleAt(QPointF widgetPos) const;
     void updateCursor(QPointF widgetPos);
+    void setCropArea(const QRectF &area);
+    int cropHandleAt(QPointF widgetPos) const;
+    void dragCrop(QPointF pos);
     void cancelDrag();
     void finishDraw();
     void editText(const Annotation &item);
@@ -81,6 +90,9 @@ private:
     Annotation m_original;
     QPointF m_pressPos;
     int m_handle = -1;
+
+    QRectF m_cropArea; // in image pixels, empty when nothing is chosen
+    QRectF m_cropStart; // before the current drag
 
     QPlainTextEdit *m_editor = nullptr;
     Annotation m_textItem;

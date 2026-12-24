@@ -100,6 +100,7 @@ MainWindow::MainWindow(ScreenCapturer *capturer, QWidget *parent)
     connect(m_canvas, &Canvas::toolChangeRequested, this, &MainWindow::selectTool);
     connect(m_canvas, &Canvas::selectionChanged, this, &MainWindow::updateStyleBar);
     connect(m_canvas, &Canvas::zoomChanged, this, &MainWindow::updateActions);
+    connect(m_canvas, &Canvas::cropAreaChanged, this, &MainWindow::updateActions);
     connect(m_doc, &Document::changed, this, &MainWindow::updateActions);
     connect(m_doc->undoStack(), &QUndoStack::cleanChanged, this,
             [this](bool clean) { setWindowModified(!clean); });
@@ -186,15 +187,7 @@ void MainWindow::createActions()
     auto *bar = addToolBar(tr("Capture"));
     bar->setObjectName(QStringLiteral("captureBar"));
     bar->setIconSize({Theme::iconSize, Theme::iconSize});
-    auto *capture = new QToolButton;
-    capture->setIcon(glyphIcon(Glyph::Region, Theme::onAccent));
-    capture->setText(region->text());
-    capture->setToolTip(region->toolTip());
-    capture->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    capture->setStyleSheet(Theme::primaryButton());
-    connect(capture, &QToolButton::clicked, region, &QAction::trigger);
-    bar->addWidget(capture);
-    bar->addAction(screen);
+    bar->addActions({region, screen});
     m_delay = new QSpinBox;
     m_delay->setRange(0, maxDelaySeconds);
     m_delay->setSuffix(tr(" s"));
@@ -227,7 +220,7 @@ void MainWindow::createActions()
         {Tool::Text, tr("Text note"), Qt::Key_T},
         {Tool::Number, tr("Numbered marker"), Qt::Key_N},
         {Tool::Mosaic, tr("Pixelate"), Qt::Key_M},
-        {Tool::Crop, tr("Crop"), Qt::Key_C},
+        {Tool::Crop, tr("Select and crop"), Qt::Key_C},
     };
     for (const auto &t : tools) {
         auto *action = new QAction(toolIcon(t.tool), t.name, m_tools);
@@ -293,6 +286,22 @@ void MainWindow::createStyleBar()
     m_fontSize = spin(tr("Text size"), Theme::minFontSize, Theme::maxFontSize, Theme::defaultFontSize);
     connect(m_stroke, &QSpinBox::valueChanged, m_canvas, &Canvas::setStroke);
     connect(m_fontSize, &QSpinBox::valueChanged, m_canvas, &Canvas::setFontSize);
+
+    m_cropActions.append(bar->addSeparator());
+    auto *crop = new QToolButton;
+    crop->setObjectName(QStringLiteral("applyCrop"));
+    crop->setIcon(glyphIcon(Glyph::Crop, Theme::onAccent));
+    crop->setText(tr("Crop"));
+    crop->setToolTip(withShortcut(crop->text(), Qt::Key_Return));
+    crop->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    crop->setStyleSheet(Theme::primaryButton());
+    connect(crop, &QToolButton::clicked, m_canvas, &Canvas::applyCrop);
+    m_cropActions.append(bar->addWidget(crop));
+    auto *cancel = new QToolButton;
+    cancel->setText(tr("Cancel"));
+    cancel->setToolTip(withShortcut(cancel->text(), Qt::Key_Escape));
+    connect(cancel, &QToolButton::clicked, m_canvas, &Canvas::cancelCrop);
+    m_cropActions.append(bar->addWidget(cancel));
 }
 
 void MainWindow::selectTool(Tool tool)
@@ -302,6 +311,8 @@ void MainWindow::selectTool(Tool tool)
             action->setChecked(true);
     }
     m_canvas->setTool(tool);
+    if (tool == Tool::Crop)
+        notify(tr("Drag over the area to keep, adjust it, then press Enter to crop."));
     updateStyleBar(nullptr);
 }
 
@@ -328,7 +339,10 @@ void MainWindow::updateActions()
     const bool loaded = !m_doc->isEmpty();
     for (QAction *action : std::as_const(m_imageActions))
         action->setEnabled(loaded);
-    const QSize size = m_doc->state().crop.size();
+    const QRect cropArea = m_canvas->cropArea();
+    for (QAction *action : std::as_const(m_cropActions))
+        action->setVisible(!cropArea.isEmpty());
+    const QSize size = cropArea.isEmpty() ? m_doc->state().crop.size() : cropArea.size();
     m_info->setText(loaded ? QStringLiteral("%1 × %2   %3%").arg(size.width()).arg(size.height())
                                  .arg(qRound(m_canvas->zoom() * devicePixelRatioF() * 100))
                            : QString());

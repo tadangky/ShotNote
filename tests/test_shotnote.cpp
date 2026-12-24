@@ -24,6 +24,7 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTimer>
+#include <QToolButton>
 #include <QTranslator>
 #include <QWindow>
 
@@ -254,10 +255,84 @@ private slots:
         const QImage before = doc.render();
         canvas.setTool(Tool::Crop);
         drag(&canvas, {80, 90}, {280, 240});
+        QCOMPARE(doc.render(), before); // only selected so far
+        QTest::keyClick(&canvas, Qt::Key_Return);
         QCOMPARE(doc.render(), before.copy(80, 90, 200, 150));
         QCOMPARE(canvas.toImage({0, 0}), QPointF(80, 90));
         doc.undoStack()->undo();
         QCOMPARE(doc.render(), before);
+    }
+
+    void cropAreaCanBeAdjusted()
+    {
+        Document doc;
+        doc.setImage(whiteImage(400, 300));
+        Canvas canvas(&doc);
+        canvas.setTool(Tool::Crop);
+        drag(&canvas, {100, 100}, {200, 200});
+        QCOMPARE(canvas.cropArea(), QRect(100, 100, 100, 100));
+        drag(&canvas, {200, 200}, {250, 220}); // corner
+        QCOMPARE(canvas.cropArea(), QRect(100, 100, 150, 120));
+        drag(&canvas, {100, 160}, {60, 10}); // left edge: only sideways
+        QCOMPARE(canvas.cropArea(), QRect(60, 100, 190, 120));
+        drag(&canvas, {150, 150}, {160, 170}); // inside: moves
+        QCOMPARE(canvas.cropArea(), QRect(70, 120, 190, 120));
+        drag(&canvas, {150, 150}, {900, -900}); // stays on the image
+        QCOMPARE(canvas.cropArea(), QRect(210, 0, 190, 120));
+        drag(&canvas, {210, 120}, {390, 900}); // corner, past the image edge
+        QCOMPARE(canvas.cropArea(), QRect(390, 0, 10, 300));
+    }
+
+    void cropAreaCanBeDropped()
+    {
+        Document doc;
+        doc.setImage(whiteImage(400, 300));
+        Canvas canvas(&doc);
+        canvas.setTool(Tool::Crop);
+        QTest::keyClick(&canvas, Qt::Key_Return); // nothing chosen
+        drag(&canvas, {100, 100}, {200, 200});
+        QTest::keyClick(&canvas, Qt::Key_Escape);
+        QVERIFY(canvas.cropArea().isEmpty());
+        drag(&canvas, {100, 100}, {200, 200});
+        QTest::mouseClick(&canvas, Qt::LeftButton, {}, {300, 50}); // outside
+        QVERIFY(canvas.cropArea().isEmpty());
+        drag(&canvas, {100, 100}, {200, 200});
+        QTest::mousePress(&canvas, Qt::LeftButton, {}, {150, 150});
+        QTest::mouseMove(&canvas, {180, 180});
+        QTest::keyClick(&canvas, Qt::Key_Escape); // only undoes the drag
+        QTest::mouseRelease(&canvas, Qt::LeftButton, {}, {180, 180});
+        QCOMPARE(canvas.cropArea(), QRect(100, 100, 100, 100));
+        canvas.setTool(Tool::Arrow);
+        QVERIFY(canvas.cropArea().isEmpty());
+        QVERIFY(doc.undoStack()->isClean());
+
+        canvas.setTool(Tool::Crop);
+        drag(&canvas, {100, 100}, {200, 180});
+        QTest::mouseDClick(&canvas, Qt::LeftButton, {}, {150, 150});
+        QCOMPARE(doc.render().size(), QSize(100, 80));
+    }
+
+    void cropButtonsAppearWithAnArea()
+    {
+        FakeCapturer capturer;
+        MainWindow window(&capturer);
+        window.show();
+        window.setImage(whiteImage(400, 300));
+        auto *button = window.findChild<QToolButton *>(QStringLiteral("applyCrop"));
+        QVERIFY(button && !button->isVisible());
+        Canvas *c = window.canvas();
+        c->setTool(Tool::Crop);
+        const qreal z = c->zoom();
+        drag(c, (QPointF(100, 100) * z).toPoint(), (QPointF(200, 200) * z).toPoint());
+        QCoreApplication::processEvents();
+        QVERIFY(button->isVisible());
+        const QString dir = qEnvironmentVariable("SHOT_DIR");
+        if (!dir.isEmpty())
+            QVERIFY(window.grab().save(dir + QStringLiteral("/crop.png")));
+        button->click();
+        QTRY_VERIFY(!button->isVisible()); // after the bar is laid out again
+        QCOMPARE(window.document()->render().size(), QSize(100, 100));
+        QCOMPARE(c->tool(), Tool::Select);
     }
 
     void pixelateRemovesDetail()

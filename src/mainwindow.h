@@ -75,6 +75,7 @@ private:
     QActionGroup *m_colors = nullptr;
     QAction *m_customColor = nullptr;
     QAction *m_delete = nullptr;
+    QList<QAction *> m_cropActions; // shown while an area to crop is chosen
     QAction *m_autostartAction = nullptr;
     QList<QAction *> m_imageActions; // need a loaded image
     QSpinBox *m_stroke = nullptr;

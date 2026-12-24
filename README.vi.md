@@ -28,8 +28,12 @@ Trên Wayland, hãy chạy ứng dụng từ thư mục `build`.
 | Thu phóng | `Ctrl` + lăn chuột, `Ctrl+0` (kích thước thật), `Ctrl+9` (vừa cửa sổ) |
 
 Phím công cụ: `V` chọn, `A` mũi tên, `L` đường thẳng, `R` chữ nhật, `E` khoanh tròn, `P` bút,
-`H` đánh dấu, `T` ghi chú, `N` đánh số, `M` làm mờ, `C` cắt ảnh. Giữ `Shift` khi vẽ để có hình tròn,
+`H` đánh dấu, `T` ghi chú, `N` đánh số, `M` làm mờ, `C` chọn và cắt. Giữ `Shift` khi vẽ để có hình tròn,
 hình vuông hoặc góc 45°.
+
+Để cắt ảnh, bấm `C` rồi kéo để chọn vùng cần giữ. Kéo các điểm nắm để đổi kích thước, kéo bên trong để dời vùng, rồi
+bấm `Enter`, bấm đúp vào vùng hoặc dùng nút **Cắt ảnh**. `Esc` để bỏ vùng chọn. Khi chưa cắt, lưu và sao chép vẫn lấy
+toàn bộ ảnh.
 
 Khi đóng cửa sổ, ứng dụng hỏi có lưu ảnh chưa lưu không, rồi tiếp tục chạy ngầm để nhận phím tắt. Ứng dụng
 không có biểu tượng ở khay hệ thống: mở lại ứng dụng để hiện cửa sổ. Muốn tắt hẳn, dùng Tệp > Thoát (`Ctrl+Q`)

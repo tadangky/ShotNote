@@ -26,6 +26,14 @@ int mergeKey(int editKind, int itemId)
     return editKind * 10000000 + itemId;
 }
 
+// Corners at even indexes, clockwise from the top left, with the edges between them.
+QList<QPointF> cropHandles(const QRectF &r)
+{
+    const QPointF c = r.center();
+    return {r.topLeft(), {c.x(), r.top()}, r.topRight(), {r.right(), c.y()},
+            r.bottomRight(), {c.x(), r.bottom()}, r.bottomLeft(), {r.left(), c.y()}};
+}
+
 } // namespace
 
 Canvas::Canvas(Document *doc, QWidget *parent)
@@ -42,6 +50,7 @@ void Canvas::setTool(Tool tool)
 {
     commitText();
     cancelDrag();
+    setCropArea({});
     m_tool = tool;
     if (tool != Tool::Select)
         select(0);
@@ -117,6 +126,7 @@ QSize Canvas::sizeHint() const
 void Canvas::onDocumentChanged()
 {
     m_drag = Drag::None;
+    setCropArea({});
     if (m_pixmapKey != m_doc->image().cacheKey()) {
         m_pixmapKey = m_doc->image().cacheKey();
         m_pixmap = QPixmap::fromImage(m_doc->image());
@@ -165,14 +175,88 @@ int Canvas::handleAt(QPointF widgetPos) const
 
 void Canvas::updateCursor(QPointF widgetPos)
 {
+    if (m_tool == Tool::Crop) {
+        constexpr Qt::CursorShape shapes[] = {Qt::SizeFDiagCursor, Qt::SizeVerCursor,
+                                              Qt::SizeBDiagCursor, Qt::SizeHorCursor};
+        const int handle = cropHandleAt(widgetPos);
+        setCursor(handle >= 0 ? shapes[handle % 4]
+                  : m_cropArea.contains(toImage(widgetPos)) ? Qt::SizeAllCursor : Qt::CrossCursor);
+        return;
+    }
     if (m_tool != Tool::Select)
         return;
     setCursor(handleAt(widgetPos) >= 0 ? Qt::CrossCursor
               : itemAt(toImage(widgetPos)) ? Qt::SizeAllCursor : Qt::ArrowCursor);
 }
 
+void Canvas::setCropArea(const QRectF &area)
+{
+    if (m_cropArea == area)
+        return;
+    m_cropArea = area;
+    update();
+    emit cropAreaChanged();
+}
+
+int Canvas::cropHandleAt(QPointF widgetPos) const
+{
+    if (m_cropArea.isEmpty())
+        return -1;
+    const auto handles = cropHandles(m_cropArea);
+    for (int i : {0, 2, 4, 6, 1, 3, 5, 7}) { // corners win when the area is small
+        const QPointF d = toWidget(handles.at(i)) - widgetPos;
+        if (qMax(qAbs(d.x()), qAbs(d.y())) <= Theme::handleSize)
+            return i;
+    }
+    return -1;
+}
+
+void Canvas::dragCrop(QPointF pos)
+{
+    const QRectF limits = m_doc->state().crop;
+    QRectF area = m_cropStart;
+    if (m_drag == Drag::Draw) {
+        area = QRectF(m_pressPos, pos);
+    } else if (m_drag == Drag::Resize) {
+        if (m_handle == 0 || m_handle >= 6)
+            area.setLeft(pos.x());
+        else if (m_handle >= 2 && m_handle <= 4)
+            area.setRight(pos.x());
+        if (m_handle <= 2)
+            area.setTop(pos.y());
+        else if (m_handle >= 4 && m_handle <= 6)
+            area.setBottom(pos.y());
+    } else {
+        const QPointF d = pos - m_pressPos;
+        area.moveTo(qBound(limits.left(), area.x() + d.x(), limits.right() - area.width()),
+                    qBound(limits.top(), area.y() + d.y(), limits.bottom() - area.height()));
+    }
+    setCropArea(QRectF(area.normalized().toRect()).intersected(limits));
+}
+
+void Canvas::applyCrop()
+{
+    if (m_cropArea.isEmpty() || m_drag != Drag::None)
+        return;
+    DocumentState next = m_doc->state();
+    next.crop = cropArea();
+    setCropArea({});
+    m_doc->apply(next, tr("Crop"));
+    emit toolChangeRequested(Tool::Select);
+    setFocus();
+}
+
+void Canvas::cancelCrop()
+{
+    cancelDrag();
+    setCropArea({});
+    setFocus();
+}
+
 void Canvas::cancelDrag()
 {
+    if (m_tool == Tool::Crop && m_drag != Drag::None)
+        setCropArea(m_cropStart);
     m_drag = Drag::None;
     update();
 }
@@ -205,18 +289,23 @@ void Canvas::paintEvent(QPaintEvent *)
             continue;
         (editing && a.id == m_draft.id ? m_draft : a).paint(p, m_doc->image());
     }
-    if (m_drag == Drag::Draw && m_draft.kind != Tool::Crop)
+    if (m_drag == Drag::Draw && m_tool != Tool::Crop)
         m_draft.paint(p, m_doc->image());
     p.restore();
 
-    if (m_drag == Drag::Draw && m_draft.kind == Tool::Crop) {
-        const QRectF keep(toWidget(m_draft.points.first()), toWidget(m_draft.points.last()));
+    if (!m_cropArea.isEmpty()) {
+        const QRectF keep(toWidget(m_cropArea.topLeft()), m_cropArea.size() * m_zoom);
         QPainterPath dim;
         dim.addRect(rect());
-        dim.addRect(keep.normalized());
+        dim.addRect(keep);
         p.fillPath(dim, Theme::overlayDim);
         p.setPen(Theme::accent);
-        p.drawRect(keep.normalized());
+        p.drawRect(keep);
+        p.setBrush(Theme::onAccent);
+        const qreal s = Theme::handleSize;
+        for (const QPointF &h : cropHandles(keep))
+            p.drawRect(QRectF(h - QPointF(s / 2, s / 2), QSizeF(s, s)));
+        return;
     }
 
     const Annotation *selected = m_doc->find(m_selectedId);
@@ -255,6 +344,16 @@ void Canvas::mousePressEvent(QMouseEvent *event)
         return;
     }
 
+    if (m_tool == Tool::Crop) {
+        m_cropStart = m_cropArea;
+        m_handle = cropHandleAt(event->position());
+        m_drag = m_handle >= 0 ? Drag::Resize
+            : m_cropArea.contains(pos) ? Drag::Move : Drag::Draw;
+        if (m_drag == Drag::Draw)
+            setCropArea({}); // a click outside drops the old area
+        return;
+    }
+
     Annotation a;
     a.kind = m_tool;
     a.color = m_color;
@@ -282,6 +381,10 @@ void Canvas::mouseMoveEvent(QMouseEvent *event)
 {
     const QPointF pos = toImage(event->position());
     const bool constrain = event->modifiers() & Qt::ShiftModifier;
+    if (m_tool == Tool::Crop && m_drag != Drag::None) {
+        dragCrop(pos);
+        return;
+    }
     switch (m_drag) {
     case Drag::None:
         updateCursor(event->position());
@@ -290,7 +393,7 @@ void Canvas::mouseMoveEvent(QMouseEvent *event)
         if (m_draft.isFreehand())
             m_draft.points.append(pos);
         else
-            m_draft.points.last() = constrain && m_draft.kind != Tool::Crop
+            m_draft.points.last() = constrain
                 ? constrainedPoint(m_pressPos, pos, m_draft.isLine()) : pos;
         break;
     case Drag::Move:
@@ -310,6 +413,12 @@ void Canvas::mouseReleaseEvent(QMouseEvent *event)
         return;
     const Drag drag = m_drag;
     m_drag = Drag::None;
+    if (m_tool == Tool::Crop) {
+        if (qMin(m_cropArea.width(), m_cropArea.height()) < minDrag)
+            setCropArea({}); // an accidental click
+        updateCursor(event->position());
+        return;
+    }
     if (drag == Drag::Draw)
         finishDraw();
     else
@@ -324,22 +433,16 @@ void Canvas::finishDraw()
         if (qMax(qAbs(d.x()), qAbs(d.y())) < minDrag)
             return; // an accidental click
     }
-    if (m_draft.kind == Tool::Crop) {
-        DocumentState next = m_doc->state();
-        const QRect area = QRectF(m_draft.points.first(), m_draft.points.last()).normalized()
-                               .toRect().intersected(next.crop);
-        if (area.width() < minDrag || area.height() < minDrag)
-            return;
-        next.crop = area;
-        m_doc->apply(next, tr("Crop"));
-        emit toolChangeRequested(Tool::Select);
-        return;
-    }
     m_doc->add(m_draft, tr("Draw"));
 }
 
 void Canvas::mouseDoubleClickEvent(QMouseEvent *event)
 {
+    if (m_tool == Tool::Crop && event->button() == Qt::LeftButton
+        && m_cropArea.contains(toImage(event->position()))) {
+        applyCrop();
+        return;
+    }
     if (m_tool != Tool::Select) { // quick clicks must still place items
         mousePressEvent(event);
         return;
@@ -364,8 +467,14 @@ void Canvas::keyPressEvent(QKeyEvent *event)
     if (event->key() == Qt::Key_Escape) {
         if (m_drag != Drag::None)
             cancelDrag();
+        else if (!m_cropArea.isEmpty())
+            setCropArea({});
         else
             select(0);
+        return;
+    }
+    if (!m_cropArea.isEmpty() && (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter)) {
+        applyCrop();
         return;
     }
     const Annotation *selected = m_doc->find(m_selectedId);
