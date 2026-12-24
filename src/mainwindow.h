@@ -52,6 +52,7 @@ private:
     void createActions();
     void createStyleBar();
     void setAutostart(bool enabled);
+    void showAbout();
     void selectTool(Tool tool);
     void setColor(const QColor &color);
     void updateStyleBar(const Annotation *selected);

@@ -5,8 +5,11 @@
 #include "mainwindow.h"
 #include "regionselector.h"
 
+#include <QAction>
 #include <QElapsedTimer>
+#include <QMessageBox>
 #include <QPlainTextEdit>
+#include <QPointer>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QSpinBox>
@@ -386,6 +389,28 @@ private slots:
             QVERIFY(qAbs(shot.image.width() - expected.width()) <= 1);
             QVERIFY(qAbs(shot.image.height() - expected.height()) <= 1);
         }
+    }
+
+    void aboutShowsVersion()
+    {
+        QTranslator vi;
+        QVERIFY(vi.load(QStringLiteral(VI_QM)));
+        QApplication::installTranslator(&vi);
+        FakeCapturer capturer;
+        MainWindow window(&capturer);
+        window.show();
+        for (QAction *action : window.findChildren<QAction *>()) {
+            if (action->menuRole() == QAction::AboutRole)
+                action->trigger();
+        }
+        QPointer<QMessageBox> box = window.findChild<QMessageBox *>();
+        QVERIFY(box && box->isVisible());
+        QVERIFY(box->text().contains(QStringLiteral(APP_VERSION)));
+        const QString dir = qEnvironmentVariable("SHOT_DIR");
+        if (!dir.isEmpty())
+            QVERIFY(box->grab().save(dir + QStringLiteral("/about.png")));
+        QTest::keyClick(box, Qt::Key_Escape);
+        QTRY_VERIFY(!box); // closed and deleted
     }
 
     // Set SHOT_DIR to look at the window, e.g. after changing icons or layout.

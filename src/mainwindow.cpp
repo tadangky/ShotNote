@@ -223,6 +223,10 @@ void MainWindow::createActions()
     }
     connect(m_tools, &QActionGroup::triggered, this,
             [this](QAction *action) { selectTool(Tool(action->data().toInt())); });
+
+    auto *help = menuBar()->addMenu(tr("&Help"));
+    help->addAction(tr("About ShotNote"), this, &MainWindow::showAbout)
+        ->setMenuRole(QAction::AboutRole);
 }
 
 void MainWindow::createStyleBar()
@@ -343,6 +347,25 @@ void MainWindow::setAutostart(bool enabled)
     m_autostartAction->setChecked(m_autostart.isEnabled());
     if (!ok)
         QMessageBox::warning(this, tr("Setting not saved"), error);
+}
+
+void MainWindow::showAbout()
+{
+    auto *box = new QMessageBox(this);
+    box->setAttribute(Qt::WA_DeleteOnClose);
+    box->setWindowTitle(tr("About ShotNote"));
+    box->setIconPixmap(appIcon().pixmap(64));
+    box->setTextFormat(Qt::RichText);
+    box->setText(QStringLiteral("<h3>ShotNote %1</h3><p>%2</p>")
+                     .arg(QStringLiteral(APP_VERSION), tr("Take screenshots and annotate them.")));
+    box->setInformativeText(
+        QStringLiteral("<p>© 2026 tadangky. %1</p><p>%2</p>"
+                       "<p><a href=\"https://github.com/tadangky/ShotNote\">%3</a></p>")
+            .arg(tr("Released under the MIT License."),
+                 tr("Uses Qt %1 under the LGPLv3.").arg(QLatin1String(qVersion())),
+                 tr("Source code on GitHub")));
+    box->addButton(tr("Close"), QMessageBox::RejectRole);
+    box->open();
 }
 
 void MainWindow::startHidden()

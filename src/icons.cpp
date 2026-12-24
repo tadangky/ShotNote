@@ -24,8 +24,8 @@ void drawGlyph(QPainter &p, Glyph glyph, const QColor &ink)
     };
     switch (glyph) {
     case Glyph::Select:
-        p.setBrush(ink);
-        p.drawPolygon(QPolygonF{{6, 3}, {6, 18}, {10, 14.5}, {12.5, 20}, {15, 19}, {12.5, 13.5}, {17.5, 13}});
+        p.drawPolygon(QPolygonF{{4, 4}, {9.5, 19}, {11.8, 11.8}, {19, 9.5}});
+        p.drawLine(QPointF(13.5, 13.5), QPointF(20, 20));
         break;
     case Glyph::Arrow:
         p.drawLine(QPointF(4, 20), QPointF(19, 5));
