@@ -90,6 +90,7 @@ MainWindow::MainWindow(ScreenCapturer *capturer, QWidget *parent)
             setArrow(bar->orientation());
         }
     }
+    m_defaultLayout = saveState();
     m_info = new QLabel;
     statusBar()->setSizeGripEnabled(false);
     statusBar()->addPermanentWidget(m_info);
@@ -177,6 +178,8 @@ void MainWindow::createActions()
     edit->addAction(tr("Paste image"), QKeySequence::Paste, this, &MainWindow::paste);
     m_delete = edit->addAction(tr("Delete annotation"), QKeySequence::Delete,
                                m_canvas, &Canvas::deleteSelected);
+    edit->addSeparator();
+    m_restore = edit->addAction(tr("Restore original image"), this, &MainWindow::restoreOriginal);
 
     auto *view = menuBar()->addMenu(tr("&View"));
     QAction *in = view->addAction(tr("Zoom in"), QKeySequence::ZoomIn, this,
@@ -188,6 +191,8 @@ void MainWindow::createActions()
     QAction *fit = view->addAction(tr("Fit to window"), QKeySequence(Qt::CTRL | Qt::Key_9), this,
                                    &MainWindow::zoomToFit);
     m_imageActions = {saveAction, copyAction, in, out, actual, fit};
+    view->addSeparator();
+    view->addAction(tr("Reset toolbars"), this, &MainWindow::resetToolBars);
 
     auto *bar = addToolBar(tr("Capture"));
     bar->setObjectName(QStringLiteral("captureBar"));
@@ -339,11 +344,28 @@ void MainWindow::updateStyleBar(const Annotation *selected)
     m_delete->setEnabled(selected);
 }
 
+void MainWindow::restoreOriginal()
+{
+    m_canvas->commitText(); // so that undo brings back an unfinished note too
+    const bool cropped = m_doc->state().crop != m_doc->image().rect();
+    m_doc->restoreOriginal(tr("Restore original image"));
+    if (cropped)
+        zoomToFit();
+}
+
+void MainWindow::resetToolBars()
+{
+    restoreState(m_defaultLayout);
+    for (QToolBar *bar : findChildren<QToolBar *>())
+        bar->show(); // the context menu of a bar can hide it
+}
+
 void MainWindow::updateActions()
 {
     const bool loaded = !m_doc->isEmpty();
     for (QAction *action : std::as_const(m_imageActions))
         action->setEnabled(loaded);
+    m_restore->setEnabled(loaded && !m_doc->isOriginal());
     const QRect cropArea = m_canvas->cropArea();
     for (QAction *action : std::as_const(m_cropActions))
         action->setVisible(!cropArea.isEmpty());

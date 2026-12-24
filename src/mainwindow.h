@@ -54,6 +54,8 @@ private:
     void setColor(const QColor &color);
     void updateStyleBar(const Annotation *selected);
     void updateActions();
+    void restoreOriginal();
+    void resetToolBars();
 
     void captureFromMenu(CaptureMode mode);
     void onCaptured(const QList<ScreenShot> &shots);
@@ -75,6 +77,8 @@ private:
     QActionGroup *m_colors = nullptr;
     QAction *m_customColor = nullptr;
     QAction *m_delete = nullptr;
+    QAction *m_restore = nullptr;
+    QByteArray m_defaultLayout; // of the toolbars
     QList<QAction *> m_cropActions; // shown while an area to crop is chosen
     QAction *m_autostartAction = nullptr;
     QList<QAction *> m_imageActions; // need a loaded image

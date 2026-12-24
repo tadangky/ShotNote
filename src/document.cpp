@@ -81,6 +81,11 @@ void Document::remove(int id, const QString &label)
     apply(next, label);
 }
 
+void Document::restoreOriginal(const QString &label)
+{
+    apply({{}, m_image.rect()}, label);
+}
+
 int Document::nextNumber() const
 {
     int last = 0;

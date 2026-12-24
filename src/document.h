@@ -38,6 +38,9 @@ public:
     int add(Annotation item, const QString &label);
     void replace(const Annotation &item, const QString &label, int mergeKey = -1);
     void remove(int id, const QString &label);
+    // Back to the captured image: no annotations, no crop. Can be undone.
+    void restoreOriginal(const QString &label);
+    bool isOriginal() const { return m_state == DocumentState{{}, m_image.rect()}; }
 
     int nextNumber() const;
     QImage render() const;

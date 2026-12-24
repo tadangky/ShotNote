@@ -50,6 +50,15 @@ void drag(QWidget *w, QPoint from, QPoint to)
     QTest::mouseRelease(w, Qt::LeftButton, {}, to);
 }
 
+QAction *action(const QWidget &window, const char *text)
+{
+    for (QAction *a : window.findChildren<QAction *>()) {
+        if (a->text() == QLatin1String(text))
+            return a;
+    }
+    qFatal("no action named %s", text);
+}
+
 // Orders dialog buttons the way GNOME does, on any system.
 class GnomeButtonStyle : public QProxyStyle
 {
@@ -381,6 +390,74 @@ private slots:
             QVERIFY(arrows.value(Qt::Vertical) != arrows.value(Qt::Horizontal));
             window.addToolBar(home, bar);
         }
+    }
+
+    void toolBarsCanBeReset()
+    {
+        FakeCapturer capturer;
+        MainWindow window(&capturer);
+        window.resize(1000, 700);
+        window.show();
+        QCoreApplication::processEvents();
+        const auto bars = window.findChildren<QToolBar *>();
+        QList<QRect> before;
+        for (QToolBar *bar : bars)
+            before.append(bar->geometry());
+        auto *capture = window.findChild<QToolBar *>(QStringLiteral("captureBar"));
+        auto *style = window.findChild<QToolBar *>(QStringLiteral("styleBar"));
+        auto *tools = window.findChild<QToolBar *>(QStringLiteral("toolBar"));
+        window.addToolBar(Qt::RightToolBarArea, style);
+        window.addToolBar(Qt::BottomToolBarArea, capture);
+        tools->setWindowFlags(Qt::Tool | Qt::FramelessWindowHint); // what dragging it out does
+        tools->move(300, 300);
+        tools->show();
+        style->hide();
+        QCoreApplication::processEvents();
+        QVERIFY(tools->isFloating());
+        action(window, "Reset toolbars")->trigger();
+        for (int i = 0; i < bars.size(); ++i) {
+            QTRY_VERIFY2(bars.at(i)->isVisible(), qPrintable(bars.at(i)->objectName()));
+            QVERIFY(!bars.at(i)->isFloating());
+            QTRY_COMPARE(bars.at(i)->geometry(), before.at(i));
+        }
+    }
+
+    void originalImageCanBeRestored()
+    {
+        FakeCapturer capturer;
+        MainWindow window(&capturer);
+        window.show();
+        QAction *restore = action(window, "Restore original image");
+        QVERIFY(!restore->isEnabled());
+        QImage image = whiteImage(400, 300);
+        image.setPixelColor(5, 5, Qt::blue);
+        window.setImage(image);
+        QVERIFY(!restore->isEnabled());
+        Document *doc = window.document();
+        const QImage original = doc->render();
+        Canvas *c = window.canvas();
+        const qreal z = c->zoom();
+        c->setTool(Tool::Arrow);
+        drag(c, (QPointF(60, 60) * z).toPoint(), (QPointF(200, 160) * z).toPoint());
+        DocumentState cropped = doc->state();
+        cropped.crop = QRect(50, 50, 200, 200);
+        doc->apply(cropped, QStringLiteral("crop"));
+        const QImage edited = doc->render();
+        QVERIFY(restore->isEnabled());
+        restore->trigger();
+        QCOMPARE(doc->render(), original);
+        QVERIFY(!restore->isEnabled());
+        doc->undoStack()->undo(); // one step brings everything back
+        QCOMPARE(doc->render(), edited);
+        QVERIFY(restore->isEnabled());
+
+        c->setTool(Tool::Text); // an unfinished note is not lost either
+        QTest::mouseClick(c, Qt::LeftButton, {}, QPoint(20, 20));
+        c->findChild<QPlainTextEdit *>()->setPlainText(QStringLiteral("note"));
+        restore->trigger();
+        QCOMPARE(doc->render(), original);
+        doc->undoStack()->undo();
+        QCOMPARE(doc->state().items.size(), 2);
     }
 
     void pixelateRemovesDetail()
