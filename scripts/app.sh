@@ -12,6 +12,14 @@ qt_root="${QT_ROOT:-$HOME/Qt}"
 qt_version=6.10.3
 aqt_version=3.3.0
 
+# What "appimage" downloads. Change a checksum together with its version.
+linuxdeploy_version=1-alpha-20251107-1
+linuxdeploy_hash=c20cd71e3a4e3b80c3483cef793cda3f4e990aca14014d23c544ca3ce1270b4d
+qt_plugin_version=1-alpha-20250213-1
+qt_plugin_hash=15106be885c1c48a021198e7e1e9a48ce9d02a86dd0a1848f00bdbf3c1c92724
+runtime_version=20251108
+runtime_hash=2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
+
 usage() {
     cat <<'EOF'
 Usage: scripts/app.sh <command>
@@ -24,6 +32,8 @@ Usage: scripts/app.sh <command>
                      Options go to the app: --region, --screen
   test               Build and run the tests
   package            Build and create a standalone copy in dist/
+  appimage           Linux: build and create dist/ShotNote-<version>-x86_64.AppImage,
+                     one file that runs without installing Qt
   clean              Delete build/ and dist/
   shortcut on|off    Linux with GNOME: make Print Screen select an area, or
                      give the key back to GNOME
@@ -213,6 +223,97 @@ do_build() {
     cmake --build "$build" --parallel "$jobs"
 }
 
+# Downloads $1 to $2 unless it is there already, and checks that its SHA-256 is $3.
+fetch() {
+    if ! echo "$3  $2" | sha256sum --check --status 2>/dev/null; then
+        echo "Downloading $1"
+        curl --fail --location --silent --show-error --output "$2" "$1" || die "the download failed: $1"
+        echo "$3  $2" | sha256sum --check --status || die "the checksum does not match: $1"
+    fi
+    chmod +x "$2"
+}
+
+# Packs the app with linuxdeploy, an open source tool that collects the libraries it needs.
+do_appimage() {
+    [ "$(uname -s)" = Linux ] || die "an AppImage can only be built on Linux."
+    [ "$(uname -m)" = x86_64 ] || die "appimage supports x86_64 only."
+    command -v curl >/dev/null || die "curl was not found. Install it first."
+    do_build
+
+    local qt qmake version tools appdir output plugins plugin wayland broken
+    qt="$(find_qt)"
+    if [ -n "$qt" ]; then
+        qmake="$qt/bin/qmake"
+    else
+        qmake="$(command -v qmake6 || true)"
+    fi
+    [ -x "$qmake" ] || die "qmake was not found. It is part of the Qt development packages."
+    version="$(sed -n 's/^CMAKE_PROJECT_VERSION:STATIC=//p' "$build/CMakeCache.txt")"
+    [ -n "$version" ] || die "the app version was not found in $build/CMakeCache.txt"
+
+    local github=https://github.com
+    tools="$build/appimage/tools"
+    mkdir -p "$tools" "$dist"
+    fetch "$github/linuxdeploy/linuxdeploy/releases/download/$linuxdeploy_version/linuxdeploy-x86_64.AppImage" \
+        "$tools/linuxdeploy-x86_64.AppImage" "$linuxdeploy_hash"
+    fetch "$github/linuxdeploy/linuxdeploy-plugin-qt/releases/download/$qt_plugin_version/linuxdeploy-plugin-qt-x86_64.AppImage" \
+        "$tools/linuxdeploy-plugin-qt-x86_64.AppImage" "$qt_plugin_hash"
+    fetch "$github/AppImage/type2-runtime/releases/download/$runtime_version/runtime-x86_64" \
+        "$tools/runtime-x86_64" "$runtime_hash"
+
+    # The file names of the Wayland plugins differ between Qt versions.
+    wayland=""
+    plugins="$("$qmake" -query QT_INSTALL_PLUGINS)"
+    for plugin in "$plugins"/platforms/libqwayland*.so; do
+        [ ! -f "$plugin" ] || wayland="$wayland${wayland:+;}$(basename "$plugin")"
+    done
+    [ -n "$wayland" ] || echo "Warning: this Qt has no Wayland plugin, so the AppImage will need X11 or XWayland."
+
+    appdir="$build/appimage/AppDir"
+    output="$dist/ShotNote-$version-x86_64.AppImage"
+    rm -rf "$appdir"
+    # linuxdeploy does not find what the Wayland plugin loads: without a shell plugin no window opens.
+    set --
+    if [ -n "$wayland" ]; then
+        mkdir -p "$appdir/usr/plugins"
+        for plugin in "$plugins"/wayland-*; do
+            [ -d "$plugin" ] || continue
+            cp -R "$plugin" "$appdir/usr/plugins/"
+            set -- "$@" --deploy-deps-only "$appdir/usr/plugins/$(basename "$plugin")"
+        done
+        [ -d "$appdir/usr/plugins/wayland-shell-integration" ] || die "no Wayland shell plugins in $plugins"
+    fi
+    # NO_STRIP: the bundled strip cannot read the libraries of newer distributions.
+    # LD_LIBRARY_PATH: otherwise an older system Qt gets mixed in.
+    # APPIMAGE_EXTRACT_AND_RUN: the tools are AppImages too, and this way need no FUSE.
+    (
+        export QMAKE="$qmake" NO_STRIP=1 APPIMAGE_EXTRACT_AND_RUN=1
+        LD_LIBRARY_PATH="$("$qmake" -query QT_INSTALL_LIBS)${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+        export LD_LIBRARY_PATH
+        export LDAI_OUTPUT="$output" LDAI_RUNTIME_FILE="$tools/runtime-x86_64" LINUXDEPLOY_OUTPUT_VERSION="$version"
+        if [ -n "$wayland" ]; then
+            export EXTRA_PLATFORM_PLUGINS="$wayland"
+        fi
+        "$tools/linuxdeploy-x86_64.AppImage" --appdir "$appdir" --executable "$exe" \
+            --desktop-file "$root/resources/shotnote.desktop" --icon-file "$root/resources/shotnote.png" \
+            "$@" --plugin qt --output appimage
+    ) >"$build/appimage/log.txt" 2>&1 || {
+        tail -n 20 "$build/appimage/log.txt" >&2
+        die "linuxdeploy failed. The full log is in $build/appimage/log.txt"
+    }
+    [ -z "$wayland" ] || [ -n "$(ls "$appdir"/usr/plugins/platforms/libqwayland*.so 2>/dev/null)" ] \
+        || die "the Wayland plugin was not packed. See $build/appimage/log.txt"
+    # The app would only fail when it starts, and only on the kind of session that needs the plugin.
+    broken="$(find "$appdir/usr/bin" "$appdir/usr/plugins/platforms" "$appdir"/usr/plugins/wayland-* -type f \
+        -exec ldd -r {} \; 2>&1 | grep -E "undefined symbol|not found" || true)"
+    if [ -n "$broken" ]; then
+        rm -f "$output"
+        die "the packed libraries do not fit together:
+$broken"
+    fi
+    echo "AppImage: $output ($(du -h "$output" | cut -f1))"
+}
+
 # The Print Screen key on GNOME. The settings belong to the current user.
 media_keys=org.gnome.settings-daemon.plugins.media-keys
 bindings_dir=/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings
@@ -318,6 +419,7 @@ case "$command" in
         cmake --install "$build" --prefix "$dist"
         echo "Package: $dist"
         ;;
+    appimage) do_appimage ;;
     clean) rm -rf "$build" "$dist" ;;
     shortcut)
         case "${1:-}" in

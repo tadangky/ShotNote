@@ -10,11 +10,11 @@
 
 - **Windows 10:** đã dựng và kiểm tra.
 - **Linux, X11:** đã dựng và kiểm tra trên Ubuntu 24.04 (GNOME, NVIDIA, hai màn hình).
-- **Linux, Wayland:** đã có mã nhưng chưa kiểm tra.
+- **Linux, Wayland:** cửa sổ mở được trong phiên GNOME thử nghiệm; chưa kiểm tra chụp màn hình.
 - **macOS:** đã có mã nhưng chưa dựng thử.
 
-Trên Linux, `scripts/app.sh package` hiện chưa kèm plugin Wayland của Qt, nên chỉ dùng bản trong `dist` trên X11.
-Trên Wayland, hãy chạy ứng dụng từ thư mục `build`.
+Trên Linux, `scripts/app.sh package` hiện chưa kèm plugin Wayland của Qt, nên chỉ dùng bản đó trên X11.
+Bản AppImage đã kèm plugin này.
 
 ## Sử dụng
 
@@ -101,6 +101,7 @@ cd ShotNote
 | Chạy test | `scripts\app.cmd test` | `scripts/app.sh test` |
 | Đóng gói vào `dist` | `scripts\app.cmd package` | `scripts/app.sh package` |
 | Tạo bộ cài trong `dist` | `scripts\app.cmd installer` | |
+| Tạo AppImage trong `dist` | | `scripts/app.sh appimage` (Linux) |
 | Xóa `build` và `dist` | `scripts\app.cmd clean` | `scripts/app.sh clean` |
 
 `run` không dựng lại khi đã có bản dựng; sau khi sửa mã, chạy `build` trước. `build`, `test` và
@@ -141,6 +142,26 @@ những gì đã có.
 - Bản phân phối Linux có Qt 6.5 trở lên có thể dùng gói của hệ thống. Trên Debian/Ubuntu là `build-essential cmake
   ninja-build qt6-base-dev qt6-tools-dev qt6-tools-dev-tools qt6-l10n-tools libgl1-mesa-dev`. Ubuntu 24.04 chỉ có
   Qt 6.4, quá cũ, nên hãy dùng `setup`.
+
+### Linux AppImage
+
+`scripts/app.sh appimage` tạo `dist/ShotNote-<phiên bản>-x86_64.AppImage`, một file khoảng 33 MB đã kèm Qt. Người
+dùng chỉ cần cấp quyền chạy:
+
+```sh
+chmod +x ShotNote-1.0.0-x86_64.AppImage
+./ShotNote-1.0.0-x86_64.AppImage
+```
+
+- Lệnh tải [linuxdeploy](https://github.com/linuxdeploy/linuxdeploy), plugin Qt của nó và AppImage runtime vào
+  `build/appimage`, với phiên bản cố định và có kiểm tra SHA-256. Cần có `curl`.
+- File chạy được trên máy có glibc bằng hoặc mới hơn máy đã tạo ra nó. Tạo trên Ubuntu 24.04 thì cần glibc 2.38 trở
+  lên. Muốn hỗ trợ hệ cũ hơn, hãy tạo trên hệ cũ nhất cần hỗ trợ.
+- Nếu máy không có FUSE, chạy kèm `--appimage-extract-and-run`.
+- Đặt file ở một chỗ cố định, ví dụ `~/Applications`, trước khi bật "Khởi động cùng máy tính" hoặc gán phím tắt.
+- `scripts/app.sh shortcut` chỉ dành cho bản trong `build`. Với AppImage, gán phím Print Screen trong cài đặt hệ
+  thống cho lệnh `<đường dẫn>/ShotNote-1.0.0-x86_64.AppImage --region`.
+- Nếu lệnh thất bại, xem log đầy đủ trong `build/appimage/log.txt`.
 
 ### Kiểm thử và bản dịch
 

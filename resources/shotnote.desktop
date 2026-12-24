@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=ShotNote
+Comment=Take and annotate screenshots
+Comment[vi]=Chụp và chú thích ảnh màn hình
+Exec=shotnote
+Icon=shotnote
+Terminal=false
+Categories=Graphics;
+StartupWMClass=shotnote

@@ -26,11 +26,11 @@ Press `Print Screen`, drag over an area, then mark it up with arrows, circles an
 | Windows 10 | Built and tested |
 | Windows 11 | Not tested yet |
 | Linux, X11 | Built and tested on Ubuntu 24.04 (GNOME, NVIDIA, two screens) |
-| Linux, Wayland | Code is in place, but not tested yet |
+| Linux, Wayland | The window opens in a GNOME test session; capturing is not tested yet |
 | macOS | Code is in place, but not built or tested yet |
 
-On Linux, `scripts/app.sh package` currently leaves out Qt's Wayland platform plugin, so use the copy in `dist`
-on X11 only. On Wayland, run the app from `build`.
+On Linux, `scripts/app.sh package` currently leaves out Qt's Wayland platform plugin, so use that copy
+on X11 only. The AppImage includes the plugin.
 
 ## Usage
 
@@ -133,13 +133,14 @@ cd ShotNote
 | Run the tests | `scripts\app.cmd test` | `scripts/app.sh test` |
 | Create a standalone copy in `dist` | `scripts\app.cmd package` | `scripts/app.sh package` |
 | Create an installer in `dist` | `scripts\app.cmd installer` | |
+| Create an AppImage in `dist` | | `scripts/app.sh appimage` (Linux) |
 | Delete `build` and `dist` | `scripts\app.cmd clean` | `scripts/app.sh clean` |
 
 - The scripts use the newest Qt in `C:\Qt` or `~/Qt`, then Homebrew or the system Qt. Set `QT_DIR` to choose
   another kit and `BUILD_TYPE=Debug` for a debug build.
 - MSVC kits need a Developer PowerShell.
 - `run` does not rebuild an existing build. Run `build` after changing the code.
-- `build`, `test`, `package` and `installer` close the app running from `build` first. The app asks about an unsaved image,
+- `build`, `test`, `package`, `installer` and `appimage` close the app running from `build` first. The app asks about an unsaved image,
   and the script never forces it to close without asking you. Start it again afterwards with `run`.
 - Run `clean` after changing `QT_DIR` or `WITH_PORTAL`.
 
@@ -175,6 +176,26 @@ before a release.
 - Uninstalling also removes the "Start with the computer" entry of the installed copy.
 - The installer is not signed, so Windows SmartScreen may warn about an unknown publisher.
 - Do not change `AppId` in `installer/shotnote.iss`: Windows uses it to recognize the installed copy.
+
+### Linux AppImage
+
+`scripts/app.sh appimage` creates `dist/ShotNote-<version>-x86_64.AppImage`, one file of about 33 MB that contains
+Qt. Users only need to make it executable:
+
+```sh
+chmod +x ShotNote-1.0.0-x86_64.AppImage
+./ShotNote-1.0.0-x86_64.AppImage
+```
+
+- The command downloads [linuxdeploy](https://github.com/linuxdeploy/linuxdeploy), its Qt plugin and the AppImage
+  runtime into `build/appimage`, in fixed versions with checked SHA-256 sums. It needs `curl`.
+- The file runs on systems with the same or a newer glibc than the computer that built it. Built on Ubuntu 24.04, it
+  needs glibc 2.38 or newer. To support older systems, build it on the oldest one you want to support.
+- If the system has no FUSE, start it with `--appimage-extract-and-run`.
+- Keep the file in one place, such as `~/Applications`, before turning on "Start with the computer" or a shortcut.
+- `scripts/app.sh shortcut` is for the copy in `build`. For the AppImage, bind Print Screen in the system settings to
+  `<path>/ShotNote-1.0.0-x86_64.AppImage --region`.
+- If the command fails, the full log is in `build/appimage/log.txt`.
 
 ## Development
 
