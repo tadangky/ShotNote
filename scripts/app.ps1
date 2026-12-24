@@ -21,6 +21,8 @@ Usage: scripts\app.cmd <command>
                      Options go to the app: --region, --screen
   test               Build and run the tests
   package            Build and create a standalone copy in dist\
+  installer          Build and create dist\ShotNote-Setup-<version>.exe
+                     Needs Inno Setup 6
   clean              Delete build\ and dist\
 
 Environment:
@@ -124,6 +126,39 @@ function Invoke-Build {
     Invoke-Native 'cmake' @('--build', $build)
 }
 
+function Find-InnoSetup {
+    $found = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+    if ($found) { return $found.Source }
+    foreach ($folder in ${env:ProgramFiles(x86)}, $env:ProgramFiles, "$env:LOCALAPPDATA\Programs") {
+        $path = Join-Path $folder 'Inno Setup 6\ISCC.exe'
+        if (Test-Path $path) { return $path }
+    }
+    throw 'Inno Setup 6 was not found. Install it from https://jrsoftware.org/isdl.php or add ISCC.exe to PATH.'
+}
+
+function Get-AppVersion {
+    $text = [IO.File]::ReadAllText((Join-Path $root 'CMakeLists.txt'))
+    if ($text -notmatch 'project\(shotnote VERSION (\d+\.\d+\.\d+)') { throw 'No version was found in CMakeLists.txt.' }
+    return $Matches[1]
+}
+
+function New-Installer {
+    if ($env:BUILD_TYPE -and $env:BUILD_TYPE -ne 'Release') { throw 'The installer needs a Release build. Unset BUILD_TYPE.' }
+    # Checked before the build, which takes longer.
+    $iscc = Find-InnoSetup
+    $version = Get-AppVersion
+    Initialize-Environment
+    Invoke-Build
+    # A new folder every time: dist may hold files of older builds.
+    $stage = Join-Path $build 'stage'
+    if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
+    Invoke-Native 'cmake' @('--install', $build, '--prefix', $stage)
+    Invoke-Native $iscc @('/Q', "/DAppVersion=$version", "/DStageDir=$stage", "/DOutputDir=$dist",
+        (Join-Path $root 'installer\shotnote.iss'))
+    $setup = Get-Item (Join-Path $dist "ShotNote-Setup-$version.exe")
+    Write-Host ('Installer: {0} ({1:N1} MB)' -f $setup.FullName, ($setup.Length / 1MB))
+}
+
 try {
     switch ($command) {
         'build' { Initialize-Environment; Invoke-Build }
@@ -147,6 +182,7 @@ try {
             Invoke-Native 'cmake' @('--install', $build, '--prefix', $dist)
             Write-Host "Package: $dist\bin\shotnote.exe"
         }
+        'installer' { New-Installer }
         'clean' {
             foreach ($folder in $build, $dist) {
                 Assert-NotRunning $folder

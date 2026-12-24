@@ -89,11 +89,23 @@ cd ShotNote
 | Chạy và chụp vùng ngay | `scripts\app.cmd run --region` | `scripts/app.sh run --region` |
 | Chạy test | `scripts\app.cmd test` | `scripts/app.sh test` |
 | Đóng gói vào `dist` | `scripts\app.cmd package` | `scripts/app.sh package` |
+| Tạo bộ cài trong `dist` | `scripts\app.cmd installer` | |
 | Xóa `build` và `dist` | `scripts\app.cmd clean` | `scripts/app.sh clean` |
 
 `run` không dựng lại khi đã có bản dựng; sau khi sửa mã, chạy `build` trước. `build`, `test` và
 `package` tự đóng ứng dụng đang chạy từ `build` (bằng `shotnote --quit`). Nếu còn ảnh chưa lưu, ứng dụng sẽ hỏi
 trước; script không buộc đóng khi chưa hỏi bạn. Dựng xong, mở lại bằng `run`.
+
+Trên Windows, `scripts\app.cmd installer` cần [Inno Setup 6](https://jrsoftware.org/isdl.php) và tạo
+`dist\ShotNote-Setup-<phiên bản>.exe`. Phiên bản lấy từ `project()` trong `CMakeLists.txt`, nên hãy tăng ở đó trước
+khi phát hành.
+
+- Cài cho tài khoản hiện tại, không cần quyền quản trị, vào `%LocalAppData%\Programs\ShotNote`. Chạy bộ cài mới
+  hơn sẽ nâng cấp bản đã cài.
+- Khi cài và gỡ, bộ cài yêu cầu ứng dụng đang chạy tự thoát trước để không mất ảnh chưa lưu.
+- Khi gỡ, mục "Khởi động cùng máy tính" của bản đã cài cũng được xóa.
+- Bộ cài chưa được ký số nên Windows SmartScreen có thể cảnh báo nhà phát hành không xác định.
+- Không đổi `AppId` trong `installer/shotnote.iss`: Windows dùng nó để nhận ra bản đã cài.
 
 Script tự tìm bản Qt mới nhất trong `C:\Qt` hoặc `~/Qt` (macOS tìm thêm Homebrew, Linux tìm thêm Qt của hệ
 thống). Đặt `QT_DIR` để chọn bản khác, `BUILD_TYPE=Debug` để dựng bản gỡ lỗi. Bộ Qt MSVC cần chạy từ

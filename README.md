@@ -121,15 +121,29 @@ cd ShotNote
 | Run and select an area | `scripts\app.cmd run --region` | `scripts/app.sh run --region` |
 | Run the tests | `scripts\app.cmd test` | `scripts/app.sh test` |
 | Create a standalone copy in `dist` | `scripts\app.cmd package` | `scripts/app.sh package` |
+| Create an installer in `dist` | `scripts\app.cmd installer` | |
 | Delete `build` and `dist` | `scripts\app.cmd clean` | `scripts/app.sh clean` |
 
 - The scripts use the newest Qt in `C:\Qt` or `~/Qt`, then Homebrew or the system Qt. Set `QT_DIR` to choose
   another kit and `BUILD_TYPE=Debug` for a debug build.
 - MSVC kits need a Developer PowerShell.
 - `run` does not rebuild an existing build. Run `build` after changing the code.
-- `build`, `test` and `package` close the app running from `build` first. The app asks about an unsaved image,
+- `build`, `test`, `package` and `installer` close the app running from `build` first. The app asks about an unsaved image,
   and the script never forces it to close without asking you. Start it again afterwards with `run`.
 - Run `clean` after changing `QT_DIR` or `WITH_PORTAL`.
+
+### Windows installer
+
+`scripts\app.cmd installer` needs [Inno Setup 6](https://jrsoftware.org/isdl.php) and creates
+`dist\ShotNote-Setup-<version>.exe`. The version comes from `project()` in `CMakeLists.txt`, so raise it there
+before a release.
+
+- It installs for the current user, without admin rights, into `%LocalAppData%\Programs\ShotNote`. Running a
+  newer installer upgrades the installed copy.
+- Installing and uninstalling ask the running app to quit first, so an unsaved image is not lost.
+- Uninstalling also removes the "Start with the computer" entry of the installed copy.
+- The installer is not signed, so Windows SmartScreen may warn about an unknown publisher.
+- Do not change `AppId` in `installer/shotnote.iss`: Windows uses it to recognize the installed copy.
 
 On Debian or Ubuntu, install the dependencies with:
 
