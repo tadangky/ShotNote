@@ -12,6 +12,7 @@ usage() {
 Usage: scripts/app.sh <command>
 
   build              Configure and compile into build/ (default)
+                     Closes the running app; it asks about an unsaved image first
   run [options]      Start the app, building it first if needed
                      Options go to the app: --region, --screen
   test               Build and run the tests
@@ -70,7 +71,59 @@ use_qt_tools() {
     command -v cmake >/dev/null || die "cmake was not found. Install CMake 3.21 or newer."
 }
 
+# Prints the process ids of the app started from build/.
+running_app() {
+    [ -d "$build" ] || return 0
+    local pid path real
+    real="$(cd "$(dirname "$exe")" 2>/dev/null && pwd -P || true)/shotnote"
+    for pid in $(pgrep -u "$(id -u)" -x shotnote 2>/dev/null || true); do
+        if [ -d /proc ]; then
+            path="$(readlink "/proc/$pid/exe" || true)"
+            path="${path% (deleted)}" # rebuilt or removed while running
+        else
+            path="$(ps -o comm= -p "$pid" || true)"
+        fi
+        if [ "$path" = "$exe" ] || [ "$path" = "$real" ]; then
+            echo "$pid"
+        fi
+    done
+}
+
+wait_app_closed() {
+    local tries=$(($1 * 5))
+    while [ -n "$(running_app)" ] && [ "$tries" -gt 0 ]; do
+        sleep 0.2
+        tries=$((tries - 1))
+    done
+}
+
+# Lets the app quit by itself, so it can ask about an unsaved image.
+close_app() {
+    [ -n "$(running_app)" ] || return 0
+    echo "Closing the running app. If it asks about an unsaved image, answer there."
+    if [ -x "$exe" ]; then
+        # Only passes the command on, so it needs no display, e.g. over SSH.
+        if [ "$kit" = gcc_64 ]; then
+            QT_QPA_PLATFORM=offscreen "$exe" --quit || true
+        else
+            "$exe" --quit || true
+        fi
+        wait_app_closed 15
+    fi
+    [ -n "$(running_app)" ] || return 0
+    local answer=n
+    if [ -t 0 ]; then
+        read -r -p "The app is still open. Force it to close and lose the unsaved image? [y/N] " answer || true
+    fi
+    if [ "$answer" = y ] || [ "$answer" = Y ]; then
+        kill -9 $(running_app) 2>/dev/null || true
+        wait_app_closed 5
+    fi
+    [ -z "$(running_app)" ] || die "the app is still running. Quit it with File > Quit, then try again."
+}
+
 do_build() {
+    close_app
     use_qt_tools
     local qt
     qt="$(find_qt)"

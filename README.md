@@ -127,8 +127,8 @@ cd ShotNote
   another kit and `BUILD_TYPE=Debug` for a debug build.
 - MSVC kits need a Developer PowerShell.
 - `run` does not rebuild an existing build. Run `build` after changing the code.
-- Windows locks a running executable. `package` closes the running app first, and the app asks about an
-  unsaved image. For `build`, quit it yourself with File > Quit or `shotnote --quit`.
+- `build`, `test` and `package` close the app running from `build` first. The app asks about an unsaved image,
+  and the script never forces it to close without asking you. Start it again afterwards with `run`.
 - Run `clean` after changing `QT_DIR` or `WITH_PORTAL`.
 
 On Debian or Ubuntu, install the dependencies with:

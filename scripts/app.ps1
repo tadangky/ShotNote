@@ -16,11 +16,11 @@ function Show-Usage {
 Usage: scripts\app.cmd <command>
 
   build              Configure and compile into build\ (default)
+                     Closes the running app; it asks about an unsaved image first
   run [options]      Start the app, building it first if needed
                      Options go to the app: --region, --screen
   test               Build and run the tests
   package            Build and create a standalone copy in dist\
-                     Closes the running app; it asks about unsaved work first
   clean              Delete build\ and dist\
 
 Environment:
@@ -94,14 +94,14 @@ function Wait-AppClosed($folder, $seconds) {
     while ((Get-RunningApp $folder) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 200 }
 }
 
-# Lets the app quit by itself, so it can ask about unsaved annotations.
+# Lets the app quit by itself, so it can ask about an unsaved image.
 function Close-App($folder) {
     if (-not (Get-RunningApp $folder)) { return }
-    Write-Host 'Closing the running app. If it asks about unsaved annotations, answer there.'
+    Write-Host 'Closing the running app. If it asks about an unsaved image, answer there.'
     Start-Process $exe -ArgumentList '--quit' -Wait
     Wait-AppClosed $folder 15
     if (-not (Get-RunningApp $folder)) { return }
-    $answer = Read-Host 'The app is still open. Force it to close and lose unsaved annotations? [y/N]'
+    $answer = Read-Host 'The app is still open. Force it to close and lose the unsaved image? [y/N]'
     $running = Get-RunningApp $folder
     if ($running -and $answer -eq 'y') {
         $running | Stop-Process -Force
@@ -115,6 +115,7 @@ function Assert-NotRunning($folder) {
 }
 
 function Invoke-Build {
+    Close-App $build
     Assert-NotRunning $build
     $type = if ($env:BUILD_TYPE) { $env:BUILD_TYPE } else { 'Release' }
     Write-Host "Qt: $qt ($type)"
@@ -140,7 +141,6 @@ try {
         }
         'package' {
             Initialize-Environment
-            Close-App $build
             Invoke-Build
             Close-App $dist
             Assert-NotRunning $dist

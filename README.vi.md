@@ -91,9 +91,9 @@ cd ShotNote
 | Đóng gói vào `dist` | `scripts\app.cmd package` | `scripts/app.sh package` |
 | Xóa `build` và `dist` | `scripts\app.cmd clean` | `scripts/app.sh clean` |
 
-`run` không dựng lại khi đã có bản dựng; sau khi sửa mã, chạy `build` trước. Trên Windows, thoát hẳn ứng dụng
-(Tệp > Thoát) trước khi dựng lại vì file đang chạy bị khóa. Riêng `package` tự đóng ứng dụng đang mở (bằng
-`shotnote --quit`); nếu còn ảnh chưa lưu, ứng dụng sẽ hỏi trước khi thoát.
+`run` không dựng lại khi đã có bản dựng; sau khi sửa mã, chạy `build` trước. `build`, `test` và
+`package` tự đóng ứng dụng đang chạy từ `build` (bằng `shotnote --quit`). Nếu còn ảnh chưa lưu, ứng dụng sẽ hỏi
+trước; script không buộc đóng khi chưa hỏi bạn. Dựng xong, mở lại bằng `run`.
 
 Script tự tìm bản Qt mới nhất trong `C:\Qt` hoặc `~/Qt` (macOS tìm thêm Homebrew, Linux tìm thêm Qt của hệ
 thống). Đặt `QT_DIR` để chọn bản khác, `BUILD_TYPE=Debug` để dựng bản gỡ lỗi. Bộ Qt MSVC cần chạy từ
