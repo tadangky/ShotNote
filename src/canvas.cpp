@@ -10,7 +10,9 @@
 #include <QPainterPath>
 #include <QPlainTextEdit>
 #include <QScrollBar>
+#include <QTextBlock>
 #include <QTextDocument>
+#include <QTextLayout>
 #include <QWheelEvent>
 #include <QtMath>
 
@@ -24,6 +26,32 @@ constexpr int minDrag = 3;
 int mergeKey(int editKind, int itemId)
 {
     return editKind * 10000000 + itemId;
+}
+
+// Reports a change of the word being composed too, so that the editor grows with it.
+class NoteEditor : public QPlainTextEdit
+{
+public:
+    using QPlainTextEdit::QPlainTextEdit;
+
+protected:
+    void inputMethodEvent(QInputMethodEvent *event) override
+    {
+        QPlainTextEdit::inputMethodEvent(event);
+        emit textChanged();
+    }
+};
+
+// The text as the user sees it: an input method keeps the word being composed
+// outside the document, and toPlainText() leaves it out.
+QString visibleText(const QPlainTextEdit *editor)
+{
+    QString text = editor->toPlainText();
+    const QTextBlock block = editor->textCursor().block();
+    const QTextLayout *layout = block.layout();
+    if (layout && !layout->preeditAreaText().isEmpty())
+        text.insert(block.position() + layout->preeditAreaPosition(), layout->preeditAreaText());
+    return text;
 }
 
 // Corners at even indexes, clockwise from the top left, with the edges between them.
@@ -511,7 +539,7 @@ void Canvas::deleteSelected()
 void Canvas::editText(const Annotation &item)
 {
     m_textItem = item;
-    m_editor = new QPlainTextEdit(this);
+    m_editor = new NoteEditor(this);
     m_editor->setAccessibleName(tr("Note text"));
     m_editor->setLineWrapMode(QPlainTextEdit::NoWrap);
     m_editor->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
@@ -535,7 +563,7 @@ void Canvas::layoutEditor()
         return;
     Annotation shown = m_textItem;
     shown.fontSize = qMax(1, qRound(m_textItem.fontSize * m_zoom));
-    shown.text = m_editor->toPlainText() + QLatin1Char('M'); // room for the caret
+    shown.text = visibleText(m_editor) + QLatin1Char('M'); // room for the caret
     m_editor->setFont(shown.font());
     QPalette pal = m_editor->palette();
     pal.setColor(QPalette::Text, shown.color);
@@ -553,7 +581,7 @@ void Canvas::commitText()
     QPlainTextEdit *editor = m_editor;
     m_editor = nullptr; // hiding the editor sends FocusOut back here
     Annotation item = m_textItem;
-    item.text = editor->toPlainText();
+    item.text = visibleText(editor);
     editor->hide();
     editor->deleteLater();
 

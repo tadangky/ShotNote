@@ -2,6 +2,7 @@
 #include "canvas.h"
 #include "document.h"
 #include "hotkeys.h"
+#include "inputmethod.h"
 #include "mainwindow.h"
 #include "regionselector.h"
 #include "theme.h"
@@ -11,12 +12,14 @@
 #include <QDialogButtonBox>
 #include <QElapsedTimer>
 #include <QFileDialog>
+#include <QInputMethodEvent>
 #include <QMessageBox>
 #include <QPainter>
 #include <QPlainTextEdit>
 #include <QPointer>
 #include <QProxyStyle>
 #include <QPushButton>
+#include <QScopeGuard>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QSpinBox>
@@ -170,6 +173,90 @@ private slots:
         QVERIFY(doc.state().items.isEmpty()); // an emptied note is removed
         doc.undoStack()->undo();
         QCOMPARE(doc.state().items.size(), 1);
+    }
+
+    // IBus, Fcitx and the Windows and macOS input methods keep the current word
+    // outside the document until it is finished.
+    void keepsWordBeingComposed()
+    {
+        Document doc;
+        Canvas canvas(&doc);
+        canvas.show();
+        doc.setImage(whiteImage());
+        canvas.setTool(Tool::Text);
+        QTest::mouseClick(&canvas, Qt::LeftButton, {}, {40, 40});
+        auto *editor = canvas.findChild<QPlainTextEdit *>();
+        QVERIFY(editor);
+        const auto compose = [editor](const QString &word) {
+            QInputMethodEvent event(word, {});
+            QCoreApplication::sendEvent(editor, &event);
+        };
+
+        const QString words = QStringLiteral("tiếng Việt có dấu");
+        compose(words);
+        QVERIFY(editor->toPlainText().isEmpty());
+        QVERIFY(editor->width() >= editor->fontMetrics().horizontalAdvance(words));
+        canvas.commitText();
+        QCOMPARE(doc.state().items.size(), 1);
+        QCOMPARE(doc.state().items.first().text, words);
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+
+        // In the middle of a later line.
+        QTest::mouseClick(&canvas, Qt::LeftButton, {}, {40, 150});
+        editor = canvas.findChild<QPlainTextEdit *>();
+        QVERIFY(editor);
+        editor->setPlainText(QStringLiteral("một\nhai bốn"));
+        QTextCursor cursor = editor->textCursor();
+        cursor.setPosition(8);
+        editor->setTextCursor(cursor);
+        QInputMethodEvent event(QStringLiteral("ba "), {});
+        QCoreApplication::sendEvent(editor, &event);
+        canvas.commitText();
+        QCOMPARE(doc.state().items.size(), 2);
+        QCOMPARE(doc.state().items.last().text, QStringLiteral("một\nhai ba bốn"));
+    }
+
+    void fallsBackFromFcitxToIbus_data()
+    {
+        QTest::addColumn<QByteArray>("module");
+        QTest::addColumn<QByteArray>("modules");
+        QTest::addColumn<bool>("fcitx");
+        QTest::addColumn<QByteArray>("wanted");
+        QTest::newRow("fcitx5") << QByteArray("fcitx5") << QByteArray() << true << QByteArray("fcitx5;ibus");
+        QTest::newRow("fcitx") << QByteArray("fcitx") << QByteArray() << true << QByteArray("fcitx;ibus");
+        QTest::newRow("list") << QByteArray("ibus") << QByteArray("wayland;fcitx") << true
+                              << QByteArray("wayland;fcitx;ibus");
+        QTest::newRow("complete list") << QByteArray() << QByteArray("fcitx;ibus") << true
+                                       << QByteArray("fcitx;ibus");
+        QTest::newRow("ibus") << QByteArray("ibus") << QByteArray() << false << QByteArray();
+        QTest::newRow("none") << QByteArray() << QByteArray() << false << QByteArray();
+    }
+
+    void fallsBackFromFcitxToIbus()
+    {
+        QFETCH(QByteArray, module);
+        QFETCH(QByteArray, modules);
+        QFETCH(bool, fcitx);
+        QFETCH(QByteArray, wanted);
+        const char *names[] = {"QT_IM_MODULE", "QT_IM_MODULES", "IBUS_USE_PORTAL"};
+        QList<QByteArray> before;
+        for (const char *name : names)
+            before.append(qgetenv(name));
+        const auto restore = qScopeGuard([&] {
+            for (int i = 0; i < before.size(); ++i) {
+                if (before[i].isEmpty())
+                    qunsetenv(names[i]);
+                else
+                    qputenv(names[i], before[i]);
+            }
+        });
+        qputenv("QT_IM_MODULE", module);
+        qputenv("QT_IM_MODULES", modules);
+        qunsetenv("IBUS_USE_PORTAL");
+        QCOMPARE(addFcitxFallback(), fcitx);
+        QCOMPARE(qgetenv("QT_IM_MODULES"), wanted);
+        // Someone who chose IBus keeps the way it already works.
+        QCOMPARE(qgetenv("IBUS_USE_PORTAL"), QByteArray(wanted != modules ? "1" : ""));
     }
 
     void movesResizesAndDeletes()

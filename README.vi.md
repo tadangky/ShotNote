@@ -179,6 +179,10 @@ Sau khi đổi chuỗi hiển thị: `cmake --build build --target update_transl
 - `Theme`: giao diện phẳng, sáng và tối, trên Windows và Linux. Đổi màu trong `theme.cpp`, không đặt màu ở từng widget.
 - `ScreenCapturer`: `QScreen::grabWindow` trên Windows, macOS và X11; `PortalCapture` (xdg-desktop-portal)
   trên Wayland. Bật bằng `WITH_PORTAL`, mặc định chỉ bật trên Linux.
+- `inputmethod`: bản Qt chính thức, và cả AppImage, có plugin cho IBus nhưng không có cho Fcitx. Khi `QT_IM_MODULE`
+  yêu cầu Fcitx, ứng dụng thử plugin đó trước rồi nối tới Fcitx 5 qua phần hỗ trợ IBus của nó. Cần Fcitx 5 và Qt 6.7
+  trở lên. Khi khởi động cùng máy, ứng dụng chờ Fcitx tối đa 10 giây. Nếu chỉ gõ được chữ không dấu, hãy mở Fcitx
+  trước, rồi thoát hẳn ShotNote và mở lại.
 - `RegionSelector`: một lớp phủ trên mỗi màn hình. Một vùng chọn không trải qua hai màn hình.
 - "Làm mờ" lấy trung bình từng khối nên ảnh xuất ra không còn điểm ảnh gốc, nhưng chữ lớn vẫn có thể đoán
   được. Với mật khẩu hoặc dữ liệu nhạy cảm, hãy cắt bỏ vùng đó.

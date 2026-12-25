@@ -22,6 +22,7 @@ qt_add_library(capture_core STATIC
     src/document.cpp src/document.h
     src/hotkeys.cpp src/hotkeys.h
     src/icons.cpp src/icons.h
+    src/inputmethod.cpp src/inputmethod.h
     src/mainwindow.cpp src/mainwindow.h
     src/regionselector.cpp src/regionselector.h
     src/screencapturer.cpp src/screencapturer.h

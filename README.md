@@ -197,6 +197,16 @@ chmod +x ShotNote-1.0.0-x86_64.AppImage
   `<path>/ShotNote-1.0.0-x86_64.AppImage --region`.
 - If the command fails, the full log is in `build/appimage/log.txt`.
 
+### Typing with Fcitx or IBus on Linux
+
+The official Qt packages, and so the AppImage, include a plugin for IBus but none for Fcitx. When `QT_IM_MODULE` asks
+for Fcitx, the app tries that plugin first and then reaches Fcitx 5 through its IBus support.
+
+- This needs Fcitx 5 with its IBus frontend, which the `fcitx5-modules` package has on Debian and Ubuntu, and a build
+  with Qt 6.7 or newer. Fcitx 4 has no such support.
+- When it starts at login, the app waits up to 10 seconds for Fcitx.
+- If only plain letters appear, start Fcitx first, then quit ShotNote with File > Quit and start it again.
+
 ## Development
 
 | Part | Role |
@@ -207,6 +217,7 @@ chmod +x ShotNote-1.0.0-x86_64.AppImage
 | `PortalCapture` | xdg-desktop-portal on Wayland. Built with `WITH_PORTAL`, on by default on Linux only. |
 | `RegionSelector` | One overlay per screen, so a selection cannot span two screens. |
 | `Hotkeys`, `Autostart` | Global shortcuts and starting at login. |
+| `inputmethod` | Makes Fcitx work with the official Qt packages on Linux. |
 | `Theme` | Flat light and dark look on Windows and Linux. Change the colors in `theme.cpp`, not in the widgets. |
 
 The tests run without a display. To test a real capture, run `test_shotnote capturesRealScreen` on a

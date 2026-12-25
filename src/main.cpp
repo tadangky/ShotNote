@@ -1,5 +1,6 @@
 #include "hotkeys.h"
 #include "icons.h"
+#include "inputmethod.h"
 #include "mainwindow.h"
 #include "theme.h"
 
@@ -15,6 +16,7 @@
 namespace {
 
 constexpr int ipcTimeoutMs = 1000;
+constexpr int fcitxTimeoutMs = 10000;
 
 // One server per user, so accounts on the same machine do not collide.
 QString serverName()
@@ -52,6 +54,12 @@ void run(MainWindow &window, const QByteArray &command)
 
 int main(int argc, char *argv[])
 {
+#ifdef Q_OS_LINUX
+    // Only the start at login waits: it shows no window.
+    const bool atLogin = argc > 1 && qstrcmp(argv[1], "--tray") == 0;
+    if (addFcitxFallback() && atLogin)
+        waitForFcitx(argc, argv, fcitxTimeoutMs);
+#endif
     QApplication app(argc, argv);
     QApplication::setOrganizationName(QStringLiteral("shotnote"));
     QApplication::setApplicationName(QStringLiteral("shotnote"));
