@@ -26,7 +26,8 @@ Usage: scripts\app.cmd <command>
   build              Configure and compile into build\ (default)
                      Closes the running app; it asks about an unsaved image first
   run [options]      Start the app, building it first if needed
-                     Options go to the app: --region, --screen
+                     Options go to the app: --region, --screen, --quit
+                     Stops if another copy is running, such as the installed one
   test               Build and run the tests
   package            Build and create a standalone copy in dist\
   installer          Build and create dist\ShotNote-Setup-<version>.exe
@@ -151,6 +152,16 @@ function Get-RunningApp($folder) {
         Where-Object { $_.Path -and $_.Path.StartsWith("$folder\", 'OrdinalIgnoreCase') }
 }
 
+# Only one copy runs at a time: a second one hands over to it, so the new build would not be seen.
+function Assert-NoOtherApp {
+    if ($appArgs | Where-Object { $_ -in '--quit', '-h', '-?', '--help', '--help-all', '-v', '--version' }) { return }
+    $other = Get-Process shotnote -ErrorAction SilentlyContinue |
+        Where-Object { $_.Path -and $_.Path -ne $exe } | Select-Object -First 1
+    if ($other) {
+        throw "Another copy of the app is running, so this build would not start:`n  $($other.Path)`nQuit it with File > Quit or: scripts\app.cmd run --quit"
+    }
+}
+
 function Wait-AppClosed($folder, $seconds) {
     $deadline = (Get-Date).AddSeconds($seconds)
     while ((Get-RunningApp $folder) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 200 }
@@ -224,6 +235,7 @@ try {
         'setup' { Install-Dependencies }
         'build' { Initialize-Environment; Invoke-Build }
         'run' {
+            Assert-NoOtherApp
             Initialize-Environment
             if (-not (Test-Path $exe)) { Invoke-Build }
             $start = @{ FilePath = $exe }

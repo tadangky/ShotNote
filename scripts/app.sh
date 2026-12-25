@@ -29,7 +29,8 @@ Usage: scripts/app.sh <command>
   build              Configure and compile into build/ (default)
                      Closes the running app; it asks about an unsaved image first
   run [options]      Start the app, building it first if needed
-                     Options go to the app: --region, --screen
+                     Options go to the app: --region, --screen, --quit
+                     Stops if another copy is running, such as an AppImage
   test               Build and run the tests
   package            Build and create a standalone copy in dist/
   appimage           Linux: build and create dist/ShotNote-<version>-x86_64.AppImage,
@@ -167,6 +168,43 @@ running_app() {
             echo "$pid"
         fi
     done
+}
+
+# Prints where the app runs from when that is not build/, e.g. an AppImage started at login.
+other_app() {
+    local link path real image
+    real="$(cd "$(dirname "$exe")" 2>/dev/null && pwd -P || true)/shotnote"
+    if [ -d /proc ]; then
+        for link in /proc/[0-9]*/exe; do
+            path="$(readlink "$link" 2>/dev/null || true)"
+            path="${path% (deleted)}"
+            case "$path" in
+                "$exe" | "$real") ;;
+                */shotnote)
+                    # An AppImage runs from a temporary folder and keeps its own path here.
+                    image="$(tr '\0' '\n' 2>/dev/null <"${link%exe}environ" | sed -n 's/^APPIMAGE=//p' || true)"
+                    echo "${image:-$path}"
+                    return
+                    ;;
+            esac
+        done
+    else
+        ps -x -o comm= | grep '/shotnote$' | grep -vxF -e "$exe" -e "$real" | head -n 1 || true
+    fi
+}
+
+# Only one copy runs at a time: a second one hands over to it, so the new build would not be seen.
+check_other_app() {
+    local argument other
+    for argument in "$@"; do
+        case "$argument" in
+            --quit | -h | --help | --help-all | -v | --version) return 0 ;;
+        esac
+    done
+    other="$(other_app)"
+    [ -z "$other" ] || die "another copy of the app is running, so this build would not start:
+  $other
+Quit it with File > Quit or: scripts/app.sh run --quit"
 }
 
 wait_app_closed() {
@@ -407,6 +445,7 @@ case "$command" in
     setup) do_setup ;;
     build) do_build ;;
     run)
+        check_other_app "$@"
         [ -x "$exe" ] || do_build
         exec "$exe" "$@"
         ;;

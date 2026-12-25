@@ -140,6 +140,8 @@ cd ShotNote
   another kit and `BUILD_TYPE=Debug` for a debug build.
 - MSVC kits need a Developer PowerShell.
 - `run` does not rebuild an existing build. Run `build` after changing the code.
+- Only one copy of the app runs at a time. If the installed copy or an AppImage is running, `run` stops and shows where
+  it is. Quit that copy with `run --quit`, then use `run` again.
 - `build`, `test`, `package`, `installer` and `appimage` close the app running from `build` first. The app asks about an unsaved image,
   and the script never forces it to close without asking you. Start it again afterwards with `run`.
 - Run `clean` after changing `QT_DIR` or `WITH_PORTAL`.

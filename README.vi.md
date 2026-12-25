@@ -108,6 +108,9 @@ cd ShotNote
 `package` tự đóng ứng dụng đang chạy từ `build` (bằng `shotnote --quit`). Nếu còn ảnh chưa lưu, ứng dụng sẽ hỏi
 trước; script không buộc đóng khi chưa hỏi bạn. Dựng xong, mở lại bằng `run`.
 
+Mỗi lúc chỉ có một bản ứng dụng chạy. Nếu bản đã cài hoặc AppImage đang chạy, `run` dừng lại và cho biết bản đó nằm ở
+đâu. Thoát bản đó bằng `run --quit`, rồi chạy lại `run`.
+
 Trên Windows, `scripts\app.cmd installer` cần [Inno Setup 6](https://jrsoftware.org/isdl.php) và tạo
 `dist\ShotNote-Setup-<phiên bản>.exe`. Phiên bản lấy từ `project()` trong `CMakeLists.txt`, nên hãy tăng ở đó trước
 khi phát hành.
