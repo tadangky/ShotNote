@@ -76,7 +76,10 @@ set_target_properties(shotnote PROPERTIES
     WIN32_EXECUTABLE ON
     MACOSX_BUNDLE ON
     MACOSX_BUNDLE_GUI_IDENTIFIER io.github.tadangky.shotnote
+    MACOSX_BUNDLE_BUNDLE_NAME ShotNote
     MACOSX_BUNDLE_ICON_FILE shotnote.icns
+    MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION}
+    MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}
 )
 qt_add_translations(shotnote
     SOURCE_TARGETS capture_core shotnote

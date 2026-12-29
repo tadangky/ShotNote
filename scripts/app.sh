@@ -32,7 +32,8 @@ Usage: scripts/app.sh <command>
                      Options go to the app: --region, --screen, --quit
                      Stops if another copy is running, such as an AppImage
   test               Build and run the tests
-  package            Build and create a standalone copy in dist/
+  package            Build and create a standalone copy in dist/, on macOS in
+                     dist/ShotNote-<version>/
   appimage           Linux: build and create dist/ShotNote-<version>-x86_64.AppImage,
                      one file that runs without installing Qt
   clean              Delete build/ and dist/
@@ -259,6 +260,17 @@ do_build() {
     fi
     close_app
     cmake --build "$build" --parallel "$jobs"
+    sign_app "$build/shotnote.app"
+}
+
+# macOS: signs the app so that the system knows it by its bundle id. The default
+# signature names only this exact build, so each new build would lose the Screen
+# Recording permission. Not a real signature: Gatekeeper still asks on first open.
+sign_app() {
+    [ "$(uname -s)" = Darwin ] || return 0
+    codesign --force --sign - \
+        --requirements '=designated => identifier "io.github.tadangky.shotnote"' "$1" \
+        || die "the app could not be signed: $1"
 }
 
 # Downloads $1 to $2 unless it is there already, and checks that its SHA-256 is $3.
@@ -269,6 +281,14 @@ fetch() {
         echo "$3  $2" | sha256sum --check --status || die "the checksum does not match: $1"
     fi
     chmod +x "$2"
+}
+
+# The version in project() of CMakeLists.txt, as the last configure saw it.
+app_version() {
+    local version
+    version="$(sed -n 's/^CMAKE_PROJECT_VERSION:STATIC=//p' "$build/CMakeCache.txt" 2>/dev/null || true)"
+    [ -n "$version" ] || die "the app version was not found in $build/CMakeCache.txt"
+    echo "$version"
 }
 
 # Packs the app with linuxdeploy, an open source tool that collects the libraries it needs.
@@ -286,8 +306,7 @@ do_appimage() {
         qmake="$(command -v qmake6 || true)"
     fi
     [ -x "$qmake" ] || die "qmake was not found. It is part of the Qt development packages."
-    version="$(sed -n 's/^CMAKE_PROJECT_VERSION:STATIC=//p' "$build/CMakeCache.txt")"
-    [ -n "$version" ] || die "the app version was not found in $build/CMakeCache.txt"
+    version="$(app_version)"
 
     local github=https://github.com
     tools="$build/appimage/tools"
@@ -455,8 +474,15 @@ case "$command" in
         ;;
     package)
         do_build
-        cmake --install "$build" --prefix "$dist"
-        echo "Package: $dist"
+        package="$dist"
+        if [ "$(uname -s)" = Darwin ]; then
+            package="$dist/ShotNote-$(app_version)"
+            # A new folder every time, so no files of an older build stay in it.
+            rm -rf "$package"
+        fi
+        cmake --install "$build" --prefix "$package"
+        sign_app "$package/shotnote.app"
+        echo "Package: $package"
         ;;
     appimage) do_appimage ;;
     clean) rm -rf "$build" "$dist" ;;

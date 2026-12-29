@@ -133,7 +133,7 @@ cd ShotNote
 | Chạy (tự dựng nếu chưa có) | `scripts\app.cmd run` | `scripts/app.sh run` |
 | Chạy và chụp vùng ngay | `scripts\app.cmd run --region` | `scripts/app.sh run --region` |
 | Chạy test | `scripts\app.cmd test` | `scripts/app.sh test` |
-| Đóng gói vào `dist` | `scripts\app.cmd package` | `scripts/app.sh package` |
+| Đóng gói vào `dist` (macOS: `dist/ShotNote-<phiên bản>`) | `scripts\app.cmd package` | `scripts/app.sh package` |
 | Tạo bộ cài trong `dist` | `scripts\app.cmd installer` | |
 | Tạo AppImage trong `dist` | | `scripts/app.sh appimage` (Linux) |
 | Xóa `build` và `dist` | `scripts\app.cmd clean` | `scripts/app.sh clean` |

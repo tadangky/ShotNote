@@ -170,7 +170,7 @@ cd ShotNote
 | Run, building first if needed | `scripts\app.cmd run` | `scripts/app.sh run` |
 | Run and select an area | `scripts\app.cmd run --region` | `scripts/app.sh run --region` |
 | Run the tests | `scripts\app.cmd test` | `scripts/app.sh test` |
-| Create a standalone copy in `dist` | `scripts\app.cmd package` | `scripts/app.sh package` |
+| Create a standalone copy in `dist` (macOS: `dist/ShotNote-<version>`) | `scripts\app.cmd package` | `scripts/app.sh package` |
 | Create an installer in `dist` | `scripts\app.cmd installer` | |
 | Create an AppImage in `dist` | | `scripts/app.sh appimage` (Linux) |
 | Delete `build` and `dist` | `scripts\app.cmd clean` | `scripts/app.sh clean` |
