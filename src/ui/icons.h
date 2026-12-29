@@ -15,3 +15,6 @@ QIcon toolIcon(Tool tool);
 QIcon colorIcon(const QColor &color);
 QIcon customColorIcon(const QColor &color); // inside a ring of all colors
 QIcon appIcon();
+// The app icon at one size. On macOS it keeps the margin of the system's icon grid,
+// so that it lines up with the other icons in the Dock.
+QImage appIconImage(int size);

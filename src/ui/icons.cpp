@@ -201,23 +201,34 @@ QIcon customColorIcon(const QColor &color)
     return QIcon(pixmap);
 }
 
+QImage appIconImage(int size)
+{
+    QImage image(size, size, QImage::Format_ARGB32_Premultiplied);
+    image.fill(Qt::transparent);
+    QPainter p(&image);
+    p.setRenderHint(QPainter::Antialiasing);
+#ifdef Q_OS_MACOS
+    // Apple's grid: an 824 square in the middle of 1024.
+    const qreal margin = size * 100.0 / 1024;
+    p.translate(margin, margin);
+    p.scale((size - 2 * margin) / 24.0, (size - 2 * margin) / 24.0);
+#else
+    p.scale(size / 24.0, size / 24.0);
+#endif
+    p.setPen(Qt::NoPen);
+    p.setBrush(Theme::accent);
+    p.drawRoundedRect(QRectF(0, 0, 24, 24), 5, 5);
+    p.translate(3, 3);
+    p.scale(0.75, 0.75);
+    drawGlyph(p, Glyph::Region, Theme::onAccent);
+    p.end();
+    return image;
+}
+
 QIcon appIcon()
 {
     QIcon icon;
-    for (int size : {16, 20, 24, 32, 40, 48, 64, 128, 256}) {
-        QPixmap pixmap(size, size);
-        pixmap.fill(Qt::transparent);
-        QPainter p(&pixmap);
-        p.setRenderHint(QPainter::Antialiasing);
-        p.scale(size / 24.0, size / 24.0);
-        p.setPen(Qt::NoPen);
-        p.setBrush(Theme::accent);
-        p.drawRoundedRect(QRectF(0, 0, 24, 24), 5, 5);
-        p.translate(3, 3);
-        p.scale(0.75, 0.75);
-        drawGlyph(p, Glyph::Region, Theme::onAccent);
-        p.end();
-        icon.addPixmap(pixmap);
-    }
+    for (int size : {16, 20, 24, 32, 40, 48, 64, 128, 256, 512, 1024})
+        icon.addPixmap(QPixmap::fromImage(appIconImage(size)));
     return icon;
 }

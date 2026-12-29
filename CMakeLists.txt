@@ -66,10 +66,17 @@ if(WIN32)
     set_source_files_properties(resources/app.rc PROPERTIES
         OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/resources/app.ico")
 endif()
+if(APPLE)
+    # The icon Finder and the Dock show before the app starts. Made from appIconImage()
+    # in src/ui/icons.cpp with iconutil: render it again when that drawing changes.
+    target_sources(shotnote PRIVATE resources/shotnote.icns)
+    set_source_files_properties(resources/shotnote.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+endif()
 set_target_properties(shotnote PROPERTIES
     WIN32_EXECUTABLE ON
     MACOSX_BUNDLE ON
     MACOSX_BUNDLE_GUI_IDENTIFIER io.github.tadangky.shotnote
+    MACOSX_BUNDLE_ICON_FILE shotnote.icns
 )
 qt_add_translations(shotnote
     SOURCE_TARGETS capture_core shotnote
