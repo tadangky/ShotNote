@@ -37,8 +37,8 @@ on X11 only. The AppImage includes the plugin.
 
 | Task | How |
 | --- | --- |
-| Capture an area | `PrintScreen` or `Ctrl+PrintScreen` (Windows, from anywhere) or `Ctrl+N` |
-| Capture the screen with the pointer | `Ctrl+Shift+PrintScreen` (Windows, from anywhere) or `Ctrl+Shift+N` |
+| Capture an area | `PrintScreen` or `Ctrl+PrintScreen` (Windows, from anywhere), `⌘⇧2` (macOS, from anywhere) or `Ctrl+N` |
+| Capture the screen with the pointer | `Ctrl+Shift+PrintScreen` (Windows, from anywhere), `⌘⇧1` (macOS, from anywhere) or `Ctrl+Shift+N` |
 | Settings: shortcuts and language | `Ctrl+,` |
 | Undo / Redo | `Ctrl+Z` / `Ctrl+Y` or `Ctrl+Shift+Z` |
 | Save / Copy / Paste image | `Ctrl+S` / `Ctrl+C` / `Ctrl+V` |
@@ -102,9 +102,11 @@ File > Quit (`Ctrl+Q`) or run `shotnote --quit`.
 
 ### Shortcuts and language
 
-File > Settings (`Ctrl+,`) changes the language at once, without a restart. On Windows it also changes the shortcuts that
-work from anywhere: click a field and press the new keys, or clear it to switch that shortcut off. Letters, digits and
-similar keys need `Ctrl`, `Alt` or the Windows key. A shortcut that another program holds is refused.
+File > Settings (`Ctrl+,`) changes the language at once, without a restart. On Windows and macOS it also changes the
+shortcuts that work from anywhere: click a field and press the new keys, or clear it to switch that shortcut off.
+Letters, digits and similar keys need `Ctrl`, `Alt` or the Windows key; on macOS `⌘`, `⌥` or `⌃`. A shortcut that
+another program holds is refused. On macOS, avoid `⌘⇧3` to `⌘⇧6`: the system's own screenshot tool keeps them.
+On macOS the Ctrl shortcuts in this README use `⌘` instead.
 **Default shortcuts** brings back the ones listed above.
 
 ### Print Screen on Windows
@@ -116,9 +118,9 @@ The key works while the app is running, including in the background. During that
 its own snipping tool instead, turn off its Print Screen option in Settings > Accessibility > Keyboard
 (Windows 10: Settings > Ease of Access > Keyboard), then restart the app.
 
-### Shortcuts on macOS and Linux
+### Shortcuts on Linux
 
-The app registers global shortcuts on Windows only. Elsewhere, bind a key to one of these commands in the
+The app registers global shortcuts on Windows and macOS only. On Linux, bind a key to one of these commands in the
 system settings. If the app is already running, the command is passed to it.
 
 ```sh

@@ -118,10 +118,16 @@ int main(int argc, char *argv[])
     for (const QKeySequence &key : hotkeys.registerAll())
         taken.append(key.toString(QKeySequence::NativeText));
     if (!taken.isEmpty()) {
+#ifdef Q_OS_MACOS
+        window.notify(QCoreApplication::translate(
+                          "main", "Used by another program: %1. Choose other shortcuts in File > Settings.")
+                          .arg(taken.join(QLatin1String(", "))), 0);
+#else
         window.notify(QCoreApplication::translate(
                           "main", "Used by another program: %1. On Windows 11, check Settings > "
                                   "Accessibility > Keyboard > Print Screen.")
                           .arg(taken.join(QLatin1String(", "))), 0);
+#endif
     }
 
     run(window, command);

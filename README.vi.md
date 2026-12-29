@@ -20,8 +20,8 @@ Bản AppImage đã kèm plugin này.
 
 | Việc cần làm | Cách làm |
 | --- | --- |
-| Chụp một vùng | `PrintScreen` hoặc `Ctrl+PrintScreen` (Windows, ở mọi nơi), `Ctrl+N` |
-| Chụp màn hình có con trỏ | `Ctrl+Shift+N` hoặc `Ctrl+Shift+PrintScreen` (Windows, ở mọi nơi) |
+| Chụp một vùng | `PrintScreen` hoặc `Ctrl+PrintScreen` (Windows, ở mọi nơi), `⌘⇧2` (macOS, ở mọi nơi), `Ctrl+N` |
+| Chụp màn hình có con trỏ | `Ctrl+Shift+N`, `Ctrl+Shift+PrintScreen` (Windows, ở mọi nơi) hoặc `⌘⇧1` (macOS, ở mọi nơi) |
 | Cài đặt phím tắt và ngôn ngữ | `Ctrl+,` |
 | Hoàn tác / Làm lại | `Ctrl+Z` / `Ctrl+Y` hoặc `Ctrl+Shift+Z` |
 | Lưu / Sao chép / Dán ảnh | `Ctrl+S` / `Ctrl+C` / `Ctrl+V` |
@@ -94,9 +94,15 @@ chạy, `PrintScreen` không còn chép màn hình vào bộ nhớ tạm như m�
 đổi. Nếu bấm phím mà Windows mở công cụ cắt ảnh của nó, tắt tùy chọn dùng phím Print Screen cho công cụ đó trong Cài đặt > Trợ năng >
 Bàn phím (Windows 10: Cài đặt > Dễ truy cập > Bàn phím), rồi khởi động lại ứng dụng.
 
-### Phím tắt toàn hệ thống trên macOS và Linux
+### Phím tắt toàn hệ thống trên macOS
 
-Ứng dụng chỉ tự đăng ký phím tắt trên Windows. Ở hệ khác, gán phím (ví dụ `Print` trên Linux) trong cài đặt
+Trên macOS, Tệp > Cài đặt (`⌘,`) đổi được các phím tắt dùng ở mọi nơi: bấm vào ô rồi bấm tổ hợp phím mới. Chữ, số
+và các phím tương tự cần thêm `⌘`, `⌥` hoặc `⌃`. Tránh `⌘⇧3` đến `⌘⇧6` vì công cụ chụp màn hình của macOS giữ các
+phím này. Trên macOS, các phím `Ctrl` trong README được thay bằng `⌘`.
+
+### Phím tắt toàn hệ thống trên Linux
+
+Ứng dụng tự đăng ký phím tắt trên Windows và macOS. Trên Linux, gán phím (ví dụ `Print` trên Linux) trong cài đặt
 của hệ điều hành cho lệnh `shotnote --region` hoặc `shotnote --screen`. Nếu ứng dụng đang chạy, lệnh được chuyển
 tới bản đang chạy.
 

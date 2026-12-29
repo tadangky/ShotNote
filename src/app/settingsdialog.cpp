@@ -169,7 +169,12 @@ void SettingsDialog::accept()
                 continue;
             const QString name = key.toString(QKeySequence::NativeText);
             if (!Hotkeys::isUsable(key)) {
+#ifdef Q_OS_MACOS
+                showError(tr("%1 cannot be used. Add Command, Option or Control, or choose another key.")
+                              .arg(name));
+#else
                 showError(tr("%1 cannot be used. Add Ctrl or Alt, or choose another key.").arg(name));
+#endif
                 return;
             }
             if (wanted.indexOf(key) != slot) {

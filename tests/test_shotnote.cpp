@@ -1413,6 +1413,47 @@ private slots:
     }
 #endif
 
+#ifdef Q_OS_MACOS
+    void hotkeyChoicesMac()
+    {
+        for (const QKeySequence &key : Hotkeys::defaults()) {
+            if (!key.isEmpty())
+                QVERIFY(Hotkeys::isUsable(key));
+        }
+        QVERIFY(Hotkeys::isUsable(QKeySequence(Qt::Key_F8)));
+        QVERIFY(Hotkeys::isUsable(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_At))); // Shift+2 as typed
+        QVERIFY(Hotkeys::isUsable(QKeySequence(Qt::META | Qt::ALT | Qt::Key_S)));
+        QVERIFY(!Hotkeys::isUsable(QKeySequence(Qt::Key_Print))); // no such key
+        QVERIFY(!Hotkeys::isUsable(QKeySequence(Qt::SHIFT | Qt::Key_A)));
+    }
+
+    void hotkeysActivate()
+    {
+        Hotkeys hotkeys; // nothing registered
+        QVERIFY(hotkeys.isSupported());
+        QSignalSpy region(&hotkeys, &Hotkeys::regionRequested);
+        QSignalSpy screen(&hotkeys, &Hotkeys::screenRequested);
+        hotkeys.activate(Hotkeys::OtherRegion);
+        hotkeys.activate(Hotkeys::Screen);
+        QCOMPARE(region.count(), 1);
+        QCOMPARE(screen.count(), 1);
+    }
+
+    void registersChosenHotkeysMac()
+    {
+        if (QGuiApplication::platformName() == QLatin1String("offscreen"))
+            QSKIP("needs a real desktop");
+        const QKeySequence key(Qt::CTRL | Qt::ALT | Qt::SHIFT | Qt::Key_F9);
+        Hotkeys first;
+        QCOMPARE(first.apply({key}), Hotkeys::Keys());
+        QCOMPARE(first.apply({{}, key}), Hotkeys::Keys()); // the old one was released
+        Hotkeys second;
+        QCOMPARE(second.apply({key}), Hotkeys::Keys{key}); // held by the first
+        first.suspend();
+        QCOMPARE(second.apply({key}), Hotkeys::Keys());
+    }
+#endif
+
 private:
     QTemporaryDir m_dir;
 };

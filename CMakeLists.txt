@@ -47,7 +47,7 @@ if(WIN32)
     target_link_libraries(capture_core PRIVATE dwmapi)
 endif()
 if(APPLE)
-    target_link_libraries(capture_core PRIVATE "-framework CoreGraphics")
+    target_link_libraries(capture_core PRIVATE "-framework CoreGraphics" "-framework Carbon")
 endif()
 
 if(WITH_PORTAL)

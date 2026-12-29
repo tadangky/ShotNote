@@ -5,7 +5,7 @@
 #include <QList>
 #include <QObject>
 
-// System-wide shortcuts, chosen by the user. Implemented on Windows only; elsewhere
+// System-wide shortcuts, chosen by the user. Implemented on Windows and macOS; elsewhere
 // the user binds "shotnote --region" in the desktop's own shortcut settings.
 class Hotkeys : public QObject, public QAbstractNativeEventFilter
 {
@@ -34,6 +34,8 @@ public:
     void suspend(); // so that the keys reach the settings window
 
     bool nativeEventFilter(const QByteArray &type, void *message, qintptr *result) override;
+    // Acts as if the shortcut of this slot was pressed.
+    void activate(int slot);
 
 signals:
     void regionRequested();
@@ -42,4 +44,11 @@ signals:
 protected:
     virtual bool registerKey(int slot, const QKeySequence &key);
     virtual void unregisterKey(int slot);
+
+private:
+    friend class HotkeyEvents; // macOS: passes the shortcuts on
+
+    void *m_registered[SlotCount] = {}; // macOS: the EventHotKeyRef of each slot
+    void *m_handler = nullptr;          // macOS: the EventHandlerRef that receives them
+    quint32 m_instance = 0;             // macOS: tells the shortcuts of two objects apart
 };
