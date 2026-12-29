@@ -204,10 +204,20 @@ Sau khi đổi chuỗi hiển thị: `cmake --build build --target update_transl
 
 ## Kiến trúc
 
+| Thư mục trong `src` | Nội dung |
+| --- | --- |
+| `capture` | Chụp màn hình, chọn vùng kèm thanh công cụ, ảnh nhỏ ở góc |
+| `editor` | Ảnh, chú thích và vùng vẽ |
+| `ui` | Màu, kích thước và biểu tượng dùng chung |
+| `app` | Cửa sổ chính, cài đặt, phím tắt, ngôn ngữ, khởi động cùng máy |
+
+`capture` và `app` dùng `editor` và `ui`; chỉ `app` dùng `capture`. Khi include, ghi cả thư mục, ví dụ
+`#include "editor/canvas.h"`.
+
 - `Document`: ảnh gốc, danh sách chú thích và lịch sử `QUndoStack`. Ảnh gốc không bao giờ bị sửa; mỗi bước
   hoàn tác lưu trạng thái trước và sau. Tọa độ là điểm ảnh của ảnh gốc.
 - `Canvas`: hiển thị và biến thao tác chuột, phím thành các bước hoàn tác được.
-- `Theme`: giao diện phẳng, sáng và tối, trên Windows và Linux. Đổi màu trong `theme.cpp`, không đặt màu ở từng widget.
+- `Theme`: giao diện phẳng, sáng và tối, trên Windows và Linux. Đổi màu trong `ui/theme.cpp`, không đặt màu ở từng widget.
 - `ScreenCapturer`: `QScreen::grabWindow` trên Windows, macOS và X11; `PortalCapture` (xdg-desktop-portal)
   trên Wayland. Bật bằng `WITH_PORTAL`, mặc định chỉ bật trên Linux.
 - `inputmethod`: bản Qt chính thức, và cả AppImage, có plugin cho IBus nhưng không có cho Fcitx. Khi `QT_IM_MODULE`
@@ -215,6 +225,7 @@ Sau khi đổi chuỗi hiển thị: `cmake --build build --target update_transl
   trở lên. Khi khởi động cùng máy, ứng dụng chờ Fcitx tối đa 10 giây. Nếu chỉ gõ được chữ không dấu, hãy mở Fcitx
   trước, rồi thoát hẳn ShotNote và mở lại.
 - `RegionSelector`: một lớp phủ trên mỗi màn hình. Một vùng chọn không trải qua hai màn hình.
+  Khi vẽ ngay trên đó, nó dùng chung `Document` và `Canvas` với cửa sổ chính; `RegionBar` là thanh công cụ bên cạnh.
 - "Làm mờ" lấy trung bình từng khối nên ảnh xuất ra không còn điểm ảnh gốc, nhưng chữ lớn vẫn có thể đoán
   được. Với mật khẩu hoặc dữ liệu nhạy cảm, hãy cắt bỏ vùng đó.
 

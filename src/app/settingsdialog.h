@@ -1,6 +1,6 @@
 #pragma once
 
-#include "hotkeys.h"
+#include "app/hotkeys.h"
 
 #include <QDialog>
 

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "annotation.h"
+#include "editor/annotation.h"
 
 #include <QKeySequence>
 #include <QList>

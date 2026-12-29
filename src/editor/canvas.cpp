@@ -1,8 +1,8 @@
-#include "canvas.h"
+#include "editor/canvas.h"
 
-#include "document.h"
-#include "icons.h"
-#include "theme.h"
+#include "editor/document.h"
+#include "ui/icons.h"
+#include "ui/theme.h"
 
 #include <QKeyEvent>
 #include <QMouseEvent>

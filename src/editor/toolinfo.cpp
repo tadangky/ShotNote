@@ -1,4 +1,4 @@
-#include "toolinfo.h"
+#include "editor/toolinfo.h"
 
 #include <QCoreApplication>
 

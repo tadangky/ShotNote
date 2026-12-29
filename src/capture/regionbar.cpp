@@ -1,10 +1,10 @@
-#include "regionbar.h"
+#include "capture/regionbar.h"
 
-#include "canvas.h"
-#include "document.h"
-#include "icons.h"
-#include "theme.h"
-#include "toolinfo.h"
+#include "editor/canvas.h"
+#include "editor/document.h"
+#include "editor/toolinfo.h"
+#include "ui/icons.h"
+#include "ui/theme.h"
 
 #include <QActionGroup>
 #include <QApplication>

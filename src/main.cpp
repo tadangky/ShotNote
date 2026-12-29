@@ -1,9 +1,9 @@
-#include "hotkeys.h"
-#include "icons.h"
-#include "inputmethod.h"
-#include "language.h"
-#include "mainwindow.h"
-#include "theme.h"
+#include "app/hotkeys.h"
+#include "app/inputmethod.h"
+#include "app/language.h"
+#include "app/mainwindow.h"
+#include "ui/icons.h"
+#include "ui/theme.h"
 
 #include <QApplication>
 #include <QCommandLineParser>

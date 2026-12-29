@@ -1,6 +1,6 @@
-#include "settingsdialog.h"
+#include "app/settingsdialog.h"
 
-#include "language.h"
+#include "app/language.h"
 
 #include <QComboBox>
 #include <QDialogButtonBox>

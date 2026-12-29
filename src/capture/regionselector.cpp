@@ -1,9 +1,9 @@
-#include "regionselector.h"
+#include "capture/regionselector.h"
 
-#include "canvas.h"
-#include "document.h"
-#include "regionbar.h"
-#include "theme.h"
+#include "capture/regionbar.h"
+#include "editor/canvas.h"
+#include "editor/document.h"
+#include "ui/theme.h"
 
 #include <QCloseEvent>
 #include <QKeyEvent>

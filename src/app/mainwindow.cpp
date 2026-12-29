@@ -1,15 +1,15 @@
-#include "mainwindow.h"
+#include "app/mainwindow.h"
 
-#include "canvas.h"
-#include "capturepreview.h"
-#include "document.h"
-#include "hotkeys.h"
-#include "icons.h"
-#include "language.h"
-#include "regionselector.h"
-#include "settingsdialog.h"
-#include "theme.h"
-#include "toolinfo.h"
+#include "app/hotkeys.h"
+#include "app/language.h"
+#include "app/settingsdialog.h"
+#include "capture/capturepreview.h"
+#include "capture/regionselector.h"
+#include "editor/canvas.h"
+#include "editor/document.h"
+#include "editor/toolinfo.h"
+#include "ui/icons.h"
+#include "ui/theme.h"
 
 #include <QActionGroup>
 #include <QApplication>

@@ -1,4 +1,4 @@
-#include "annotation.h"
+#include "editor/annotation.h"
 
 #include <QFontMetricsF>
 #include <QLineF>

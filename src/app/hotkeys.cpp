@@ -1,4 +1,4 @@
-#include "hotkeys.h"
+#include "app/hotkeys.h"
 
 #include <QCoreApplication>
 #include <QSettings>

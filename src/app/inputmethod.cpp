@@ -1,4 +1,4 @@
-#include "inputmethod.h"
+#include "app/inputmethod.h"
 
 #include <QByteArray>
 #include <QByteArrayList>

@@ -247,6 +247,16 @@ for Fcitx, the app tries that plugin first and then reaches Fcitx 5 through its 
 
 ## Development
 
+| Folder in `src` | Contents |
+| --- | --- |
+| `capture` | Taking the picture, choosing an area with its toolbar, the preview in the corner |
+| `editor` | The image, its annotations and the canvas to draw on |
+| `ui` | Colors, sizes and icons, shared by all parts |
+| `app` | The main window, settings, shortcuts, language and starting at login |
+
+`capture` and `app` use `editor` and `ui`, and only `app` uses `capture`. Include headers with their folder, such as
+`#include "editor/canvas.h"`.
+
 | Part | Role |
 | --- | --- |
 | `Document` | Original image, annotations and undo history. The original pixels are never changed. |
@@ -259,7 +269,7 @@ for Fcitx, the app tries that plugin first and then reaches Fcitx 5 through its 
 | `Hotkeys`, `Autostart` | Global shortcuts and starting at login. |
 | `SettingsDialog`, `Language` | Choosing shortcuts and language. `MainWindow` rebuilds its menus and bars when the language changes. |
 | `inputmethod` | Makes Fcitx work with the official Qt packages on Linux. |
-| `Theme` | Flat light and dark look on Windows and Linux. Change the colors in `theme.cpp`, not in the widgets. |
+| `Theme` | Flat light and dark look on Windows and Linux. Change the colors in `ui/theme.cpp`, not in the widgets. |
 
 The tests run without a display. To test a real capture, run `test_shotnote capturesRealScreen` on a
 desktop. Set `SHOT_DIR=<folder>` while testing to save pictures of the window.

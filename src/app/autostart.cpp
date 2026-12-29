@@ -1,4 +1,4 @@
-#include "autostart.h"
+#include "app/autostart.h"
 
 #include <QCoreApplication>
 #include <QDir>

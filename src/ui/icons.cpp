@@ -1,6 +1,6 @@
-#include "icons.h"
+#include "ui/icons.h"
 
-#include "theme.h"
+#include "ui/theme.h"
 
 #include <QGuiApplication>
 #include <QIconEngine>

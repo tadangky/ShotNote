@@ -1,8 +1,8 @@
 #pragma once
 
-#include "annotation.h"
-#include "autostart.h"
-#include "screencapturer.h"
+#include "app/autostart.h"
+#include "capture/screencapturer.h"
+#include "editor/annotation.h"
 
 #include <QMainWindow>
 #include <QPointer>

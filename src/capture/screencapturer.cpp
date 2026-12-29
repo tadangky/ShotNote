@@ -1,7 +1,7 @@
-#include "screencapturer.h"
+#include "capture/screencapturer.h"
 
 #ifdef HAS_PORTAL
-#include "portalcapture.h"
+#include "capture/portalcapture.h"
 #endif
 
 #include <QCursor>

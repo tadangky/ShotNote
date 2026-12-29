@@ -1,4 +1,4 @@
-#include "portalcapture.h"
+#include "capture/portalcapture.h"
 
 #include <QDBusConnection>
 #include <QDBusPendingCallWatcher>

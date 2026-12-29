@@ -16,22 +16,22 @@ endif()
 option(WITH_PORTAL "Build the xdg-desktop-portal backend (needs Qt DBus)" ${portal_default})
 
 qt_add_library(capture_core STATIC
-    src/annotation.cpp src/annotation.h
-    src/autostart.cpp src/autostart.h
-    src/canvas.cpp src/canvas.h
-    src/capturepreview.cpp src/capturepreview.h
-    src/document.cpp src/document.h
-    src/hotkeys.cpp src/hotkeys.h
-    src/icons.cpp src/icons.h
-    src/inputmethod.cpp src/inputmethod.h
-    src/language.cpp src/language.h
-    src/mainwindow.cpp src/mainwindow.h
-    src/regionbar.cpp src/regionbar.h
-    src/regionselector.cpp src/regionselector.h
-    src/screencapturer.cpp src/screencapturer.h
-    src/settingsdialog.cpp src/settingsdialog.h
-    src/theme.cpp src/theme.h
-    src/toolinfo.cpp src/toolinfo.h
+    src/app/autostart.cpp src/app/autostart.h
+    src/app/hotkeys.cpp src/app/hotkeys.h
+    src/app/inputmethod.cpp src/app/inputmethod.h
+    src/app/language.cpp src/app/language.h
+    src/app/mainwindow.cpp src/app/mainwindow.h
+    src/app/settingsdialog.cpp src/app/settingsdialog.h
+    src/capture/capturepreview.cpp src/capture/capturepreview.h
+    src/capture/regionbar.cpp src/capture/regionbar.h
+    src/capture/regionselector.cpp src/capture/regionselector.h
+    src/capture/screencapturer.cpp src/capture/screencapturer.h
+    src/editor/annotation.cpp src/editor/annotation.h
+    src/editor/canvas.cpp src/editor/canvas.h
+    src/editor/document.cpp src/editor/document.h
+    src/editor/toolinfo.cpp src/editor/toolinfo.h
+    src/ui/icons.cpp src/ui/icons.h
+    src/ui/theme.cpp src/ui/theme.h
 )
 target_include_directories(capture_core PUBLIC src)
 target_link_libraries(capture_core PUBLIC Qt6::Widgets)
@@ -51,7 +51,7 @@ endif()
 
 if(WITH_PORTAL)
     find_package(Qt6 REQUIRED COMPONENTS DBus)
-    target_sources(capture_core PRIVATE src/portalcapture.cpp src/portalcapture.h)
+    target_sources(capture_core PRIVATE src/capture/portalcapture.cpp src/capture/portalcapture.h)
     target_link_libraries(capture_core PRIVATE Qt6::DBus)
     target_compile_definitions(capture_core PRIVATE HAS_PORTAL)
 endif()
@@ -72,7 +72,7 @@ set_target_properties(shotnote PROPERTIES
 qt_add_translations(shotnote
     SOURCE_TARGETS capture_core shotnote
     # Listed so that updating on Windows or macOS keeps the Linux-only strings.
-    SOURCES src/portalcapture.cpp src/portalcapture.h
+    SOURCES src/capture/portalcapture.cpp src/capture/portalcapture.h
     TS_FILES translations/shotnote_vi.ts
     RESOURCE_PREFIX /i18n
 )

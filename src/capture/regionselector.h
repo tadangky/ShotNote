@@ -1,7 +1,7 @@
 #pragma once
 
-#include "annotation.h"
-#include "screencapturer.h"
+#include "capture/screencapturer.h"
+#include "editor/annotation.h"
 
 #include <QWidget>
 

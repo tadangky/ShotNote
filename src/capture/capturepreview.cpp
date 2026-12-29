@@ -1,7 +1,7 @@
-#include "capturepreview.h"
+#include "capture/capturepreview.h"
 
-#include "icons.h"
-#include "theme.h"
+#include "ui/icons.h"
+#include "ui/theme.h"
 
 #include <QGridLayout>
 #include <QLabel>
