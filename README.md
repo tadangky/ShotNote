@@ -18,7 +18,7 @@ Press `Print Screen`, drag over an area, then mark it up with arrows, circles an
 - **Runs in the background**, without a tray icon, and can start with the computer.
 - **English and Vietnamese** interface, and shortcuts you can change.
 
-![Dragging over part of the screen to select it, with the size shown in pixels](docs/images/select-area.png)
+![Selecting part of the screen, with its size in pixels and the tools to mark it up](docs/images/select-area.png)
 
 ## Platform status
 

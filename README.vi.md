@@ -6,7 +6,7 @@
 
 ![Ảnh chụp với mũi tên, khoanh tròn, ghi chú, đánh số, đánh dấu và vùng làm mờ](docs/images/editor.png)
 
-![Kéo để chọn vùng cần chụp](docs/images/select-area.png)
+![Kéo để chọn vùng cần chụp, kèm kích thước và thanh công cụ chú thích](docs/images/select-area.png)
 
 - **Windows 10:** đã dựng và kiểm tra.
 - **Linux, X11:** đã dựng và kiểm tra trên Ubuntu 24.04 (GNOME, NVIDIA, hai màn hình).
