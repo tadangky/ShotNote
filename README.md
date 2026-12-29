@@ -224,8 +224,8 @@ before a release.
 Qt. Users only need to make it executable:
 
 ```sh
-chmod +x ShotNote-1.0.0-x86_64.AppImage
-./ShotNote-1.0.0-x86_64.AppImage
+chmod +x ShotNote-1.0.1-x86_64.AppImage
+./ShotNote-1.0.1-x86_64.AppImage
 ```
 
 - The command downloads [linuxdeploy](https://github.com/linuxdeploy/linuxdeploy), its Qt plugin and the AppImage
@@ -235,7 +235,7 @@ chmod +x ShotNote-1.0.0-x86_64.AppImage
 - If the system has no FUSE, start it with `--appimage-extract-and-run`.
 - Keep the file in one place, such as `~/Applications`, before turning on "Start with the computer" or a shortcut.
 - `scripts/app.sh shortcut` is for the copy in `build`. For the AppImage, bind Print Screen in the system settings to
-  `<path>/ShotNote-1.0.0-x86_64.AppImage --region`.
+  `<path>/ShotNote-1.0.1-x86_64.AppImage --region`.
 - If the command fails, the full log is in `build/appimage/log.txt`.
 
 ### Typing with Fcitx or IBus on Linux

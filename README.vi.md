@@ -186,8 +186,8 @@ những gì đã có.
 dùng chỉ cần cấp quyền chạy:
 
 ```sh
-chmod +x ShotNote-1.0.0-x86_64.AppImage
-./ShotNote-1.0.0-x86_64.AppImage
+chmod +x ShotNote-1.0.1-x86_64.AppImage
+./ShotNote-1.0.1-x86_64.AppImage
 ```
 
 - Lệnh tải [linuxdeploy](https://github.com/linuxdeploy/linuxdeploy), plugin Qt của nó và AppImage runtime vào
@@ -197,7 +197,7 @@ chmod +x ShotNote-1.0.0-x86_64.AppImage
 - Nếu máy không có FUSE, chạy kèm `--appimage-extract-and-run`.
 - Đặt file ở một chỗ cố định, ví dụ `~/Applications`, trước khi bật "Khởi động cùng máy tính" hoặc gán phím tắt.
 - `scripts/app.sh shortcut` chỉ dành cho bản trong `build`. Với AppImage, gán phím Print Screen trong cài đặt hệ
-  thống cho lệnh `<đường dẫn>/ShotNote-1.0.0-x86_64.AppImage --region`.
+  thống cho lệnh `<đường dẫn>/ShotNote-1.0.1-x86_64.AppImage --region`.
 - Nếu lệnh thất bại, xem log đầy đủ trong `build/appimage/log.txt`.
 
 ### Kiểm thử và bản dịch
