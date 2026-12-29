@@ -1,10 +1,12 @@
 #include "app/settingsdialog.h"
 
 #include "app/language.h"
+#include "app/permissions.h"
 
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QFormLayout>
+#include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QKeySequenceEdit>
 #include <QLabel>
@@ -78,6 +80,24 @@ SettingsDialog::SettingsDialog(Hotkeys *hotkeys, QWidget *parent)
         connect(edit, &QKeySequenceEdit::keySequenceChanged, m_error, &QWidget::hide);
         form->addRow(names.at(slot), edit);
         m_edits.append(edit);
+    }
+
+    if (Permissions::screenRecordingNeeded()) {
+        const bool allowed = Permissions::screenRecordingAllowed();
+        auto *status = new QLabel(allowed ? tr("Allowed") : tr("Not allowed"));
+        status->setObjectName(QStringLiteral("screenRecording"));
+        auto *open = new QPushButton(tr("Open System Settings"));
+        open->setAutoDefault(false);
+        connect(open, &QPushButton::clicked, this, [] { Permissions::openScreenRecordingSettings(); });
+        auto *row = new QHBoxLayout;
+        row->addWidget(status, 1);
+        row->addWidget(open);
+        form->addRow(tr("Screen recording:"), row);
+        if (!allowed) {
+            auto *note = new QLabel(tr("Turn on ShotNote in the list, then restart the app."));
+            note->setWordWrap(true);
+            form->addRow(note);
+        }
     }
 
     auto *hint = new QLabel(

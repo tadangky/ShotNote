@@ -137,7 +137,8 @@ scripts/app.sh shortcut off   # give the key back to GNOME's screenshot tool
 It starts the copy in `build`, so run `shortcut on` again after moving the source folder, and `shortcut off`
 before deleting it. `Shift+PrintScreen` and `Alt+PrintScreen` keep their GNOME functions.
 
-macOS also needs the Screen Recording permission for the app.
+macOS also needs the Screen Recording permission for the app. File > Settings shows whether it is allowed and
+opens the right page of System Settings; restart the app after turning it on.
 
 ### Start with the computer
 

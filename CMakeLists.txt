@@ -21,6 +21,7 @@ qt_add_library(capture_core STATIC
     src/app/inputmethod.cpp src/app/inputmethod.h
     src/app/language.cpp src/app/language.h
     src/app/mainwindow.cpp src/app/mainwindow.h
+    src/app/permissions.cpp src/app/permissions.h
     src/app/settingsdialog.cpp src/app/settingsdialog.h
     src/capture/capturepreview.cpp src/capture/capturepreview.h
     src/capture/regionbar.cpp src/capture/regionbar.h

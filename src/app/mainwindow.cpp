@@ -2,6 +2,7 @@
 
 #include "app/hotkeys.h"
 #include "app/language.h"
+#include "app/permissions.h"
 #include "app/settingsdialog.h"
 #include "capture/capturepreview.h"
 #include "capture/regionselector.h"
@@ -103,7 +104,17 @@ MainWindow::MainWindow(ScreenCapturer *capturer, Hotkeys *hotkeys, QWidget *pare
         endCapture({});
         if (!message.isEmpty()) {
             showWindow();
-            QMessageBox::warning(this, tr("Capture failed"), message);
+            if (!Permissions::screenRecordingAllowed()) {
+                QMessageBox box(QMessageBox::Warning, tr("Capture failed"), message, QMessageBox::NoButton, this);
+                QPushButton *open = box.addButton(tr("Open System Settings"), QMessageBox::AcceptRole);
+                box.setEscapeButton(box.addButton(tr("Close"), QMessageBox::RejectRole));
+                box.setDefaultButton(open);
+                box.exec();
+                if (box.clickedButton() == open)
+                    Permissions::openScreenRecordingSettings();
+            } else {
+                QMessageBox::warning(this, tr("Capture failed"), message);
+            }
         }
     });
     connect(m_canvas, &Canvas::toolChangeRequested, this, &MainWindow::selectTool);

@@ -229,7 +229,8 @@ Sau khi đổi chuỗi hiển thị: `cmake --build build --target update_transl
 - "Làm mờ" lấy trung bình từng khối nên ảnh xuất ra không còn điểm ảnh gốc, nhưng chữ lớn vẫn có thể đoán
   được. Với mật khẩu hoặc dữ liệu nhạy cảm, hãy cắt bỏ vùng đó.
 
-macOS cần quyền Ghi màn hình (Screen Recording) cho ứng dụng.
+macOS cần quyền Ghi màn hình (Screen Recording) cho ứng dụng. Tệp > Cài đặt cho biết quyền đã được cho phép chưa và
+mở đúng trang trong Cài đặt hệ thống; bật xong thì khởi động lại ứng dụng.
 
 ## Giấy phép
 

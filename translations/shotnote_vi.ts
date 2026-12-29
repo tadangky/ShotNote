@@ -92,7 +92,12 @@
         <translation>Không chụp được</translation>
     </message>
     <message>
-        <location filename="../src/app/mainwindow.cpp" line="200"/>
+        <location filename="../src/app/mainwindow.cpp" line="110"/>
+        <source>Open System Settings</source>
+        <translation>Mở Cài đặt hệ thống</translation>
+    </message>
+    <message>
+        <location filename="../src/app/mainwindow.cpp" line="212"/>
         <source>Capture area</source>
         <translation>Chụp một vùng</translation>
     </message>
@@ -650,7 +655,32 @@
         <translation>Chụp màn hình:</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsdialog.cpp" line="84"/>
+        <location filename="../src/app/settingsdialog.cpp" line="87"/>
+        <source>Allowed</source>
+        <translation>Đã cho phép</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsdialog.cpp" line="87"/>
+        <source>Not allowed</source>
+        <translation>Chưa cho phép</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsdialog.cpp" line="89"/>
+        <source>Open System Settings</source>
+        <translation>Mở Cài đặt hệ thống</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsdialog.cpp" line="95"/>
+        <source>Screen recording:</source>
+        <translation>Ghi màn hình:</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsdialog.cpp" line="97"/>
+        <source>Turn on ShotNote in the list, then restart the app.</source>
+        <translation>Bật ShotNote trong danh sách, rồi khởi động lại ứng dụng.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsdialog.cpp" line="104"/>
         <source>Click a field and press the new shortcut. They work from anywhere while the app is running.</source>
         <translation>Bấm vào ô rồi nhấn phím tắt mới. Phím tắt dùng được ở mọi nơi khi ứng dụng đang chạy.</translation>
     </message>
