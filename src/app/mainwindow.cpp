@@ -1,5 +1,6 @@
 #include "app/mainwindow.h"
 
+#include "app/dock.h"
 #include "app/hotkeys.h"
 #include "app/language.h"
 #include "app/permissions.h"
@@ -487,6 +488,7 @@ void MainWindow::showWindow()
 {
     if (m_capturing)
         return;
+    Dock::setIconVisible(true); // before showing, so that the window can come to the front
     if (isMinimized())
         showNormal();
     else
@@ -786,6 +788,21 @@ bool MainWindow::eventFilter(QObject *watched, QEvent *event)
         }
     }
     return QMainWindow::eventFilter(watched, event);
+}
+
+void MainWindow::showEvent(QShowEvent *event)
+{
+    Dock::setIconVisible(true);
+    QMainWindow::showEvent(event);
+}
+
+// Running in the background leaves no icon in the Dock. A capture hides the window
+// only for a moment, so the icon stays then.
+void MainWindow::hideEvent(QHideEvent *event)
+{
+    if (!m_capturing && !event->spontaneous())
+        Dock::setIconVisible(false);
+    QMainWindow::hideEvent(event);
 }
 
 void MainWindow::closeEvent(QCloseEvent *event)

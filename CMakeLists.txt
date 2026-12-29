@@ -17,6 +17,7 @@ option(WITH_PORTAL "Build the xdg-desktop-portal backend (needs Qt DBus)" ${port
 
 qt_add_library(capture_core STATIC
     src/app/autostart.cpp src/app/autostart.h
+    src/app/dock.cpp src/app/dock.h
     src/app/hotkeys.cpp src/app/hotkeys.h
     src/app/inputmethod.cpp src/app/inputmethod.h
     src/app/language.cpp src/app/language.h

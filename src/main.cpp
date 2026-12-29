@@ -1,3 +1,4 @@
+#include "app/dock.h"
 #include "app/hotkeys.h"
 #include "app/inputmethod.h"
 #include "app/language.h"
@@ -91,6 +92,7 @@ int main(int argc, char *argv[])
     if (sendToRunningInstance(command) || command == "quit")
         return 0;
 
+    Dock::setIconVisible(false); // until the window opens
     ScreenCapturer capturer;
     Hotkeys hotkeys;
     MainWindow window(&capturer, &hotkeys);
