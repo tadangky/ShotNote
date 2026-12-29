@@ -22,10 +22,32 @@ Bản AppImage đã kèm plugin này.
 | --- | --- |
 | Chụp một vùng | `PrintScreen` hoặc `Ctrl+PrintScreen` (Windows, ở mọi nơi), `Ctrl+N` |
 | Chụp màn hình có con trỏ | `Ctrl+Shift+N` hoặc `Ctrl+Shift+PrintScreen` (Windows, ở mọi nơi) |
+| Cài đặt phím tắt và ngôn ngữ | `Ctrl+,` |
 | Hoàn tác / Làm lại | `Ctrl+Z` / `Ctrl+Y` hoặc `Ctrl+Shift+Z` |
 | Lưu / Sao chép / Dán ảnh | `Ctrl+S` / `Ctrl+C` / `Ctrl+V` |
 | Kết thúc ghi chú | `Ctrl+Enter`, `Esc`, hoặc bấm ra ngoài |
 | Thu phóng | `Ctrl` + lăn chuột, `Ctrl+0` (kích thước thật), `Ctrl+9` (vừa cửa sổ) |
+
+**Chụp một vùng:** quét khung xong, vùng chọn nằm nguyên trên màn hình, kèm một thanh công cụ nhỏ bên cạnh.
+
+| Việc cần làm | Cách làm |
+| --- | --- |
+| Đổi khung | Kéo các điểm tròn để đổi kích thước; kéo bên trong bằng công cụ Chọn (`V`) để dời khung |
+| Quét lại | Kéo bên ngoài khung, khi chưa vẽ gì |
+| Vẽ | Chọn công cụ; các phím công cụ bên dưới cũng dùng được |
+| Đổi độ dày, cỡ chữ | Lăn chuột hoặc sửa ở ô số |
+| Sao chép và đóng | Nút **Sao chép**, `Enter` hoặc `Ctrl+C` |
+| Lưu ra file và đóng | `Ctrl+S` |
+| Làm tiếp trong cửa sổ ứng dụng | `Ctrl+O`; hình đã vẽ vẫn sửa được |
+| Đóng, không sao chép | `Esc` |
+
+**Chụp cả màn hình** bằng phím tắt: ảnh được sao chép ngay, bấm `Ctrl+V` để dán vào chương trình bất kỳ. Một ảnh nhỏ
+hiện ở góc dưới bên phải trong 6 giây, hoặc lâu hơn nếu bạn để chuột trên ảnh, và không chiếm con trỏ gõ phím. Bấm vào để
+mở ảnh trong ứng dụng. Nếu ảnh nhỏ đã biến mất, mở ứng dụng rồi bấm `Ctrl+V`. Khi chụp từ chính cửa sổ ứng dụng, ảnh mở
+luôn trong đó và cũng được sao chép.
+
+Trên Linux dùng Wayland, ảnh cả màn hình mở thẳng trong ứng dụng và không tự sao chép, vì Wayland không cho chương trình
+chạy ngầm đặt vị trí cửa sổ hay dùng bộ nhớ tạm.
 
 Phím công cụ: `V` chọn, `A` mũi tên, `L` đường thẳng, `R` chữ nhật, `E` khoanh tròn, `P` bút,
 `H` đánh dấu, `T` ghi chú, `N` đánh số, `M` làm mờ, `C` chọn và cắt. Giữ `Shift` khi vẽ để có hình tròn,
@@ -45,6 +67,12 @@ Khi đóng cửa sổ, ứng dụng hỏi có lưu ảnh chưa lưu không, rồ
 không có biểu tượng ở khay hệ thống: mở lại ứng dụng để hiện cửa sổ. Muốn tắt hẳn, dùng Tệp > Thoát (`Ctrl+Q`)
 hoặc chạy `shotnote --quit`.
 
+### Phím tắt và ngôn ngữ
+
+Tệp > Cài đặt (`Ctrl+,`) đổi ngôn ngữ ngay, không cần khởi động lại. Trên Windows còn đổi được các phím tắt dùng ở mọi
+nơi: bấm vào ô rồi nhấn phím mới, hoặc xóa trống ô để tắt phím đó. Chữ cái, chữ số và các phím tương tự cần đi kèm `Ctrl`,
+`Alt` hoặc phím Windows. Phím mà chương trình khác đang giữ sẽ bị từ chối. **Phím mặc định** đưa về các phím ở bảng trên.
+
 ### Khởi động cùng máy tính
 
 Bật **Khởi động cùng máy tính** trong menu Tệp (mặc định tắt). Sau khi đăng
@@ -60,8 +88,8 @@ hãy tắt mục này.
 
 ### Phím Print Screen trên Windows
 
-Phím chỉ hoạt động khi ứng dụng đang chạy (kể cả khi chạy ngầm). Vùng chọn hiện ra ngay, không
-theo thời gian hẹn giờ; nếu ảnh cũ có chú thích chưa lưu, ứng dụng hỏi sau khi chụp xong. Trong lúc ứng dụng
+Mục này áp dụng khi `PrintScreen` là một trong các phím tắt trong Cài đặt. Phím chỉ hoạt động khi ứng dụng đang chạy (kể cả khi chạy ngầm). Vùng chọn hiện ra ngay, không
+theo thời gian hẹn giờ; nếu ảnh cũ có chú thích chưa lưu, ứng dụng hỏi khi bạn mở ảnh mới. Trong lúc ứng dụng
 chạy, `PrintScreen` không còn chép màn hình vào bộ nhớ tạm như mặc định của Windows; `Alt+PrintScreen` không
 đổi. Nếu bấm phím mà Windows mở công cụ cắt ảnh của nó, tắt tùy chọn dùng phím Print Screen cho công cụ đó trong Cài đặt > Trợ năng >
 Bàn phím (Windows 10: Cài đặt > Dễ truy cập > Bàn phím), rồi khởi động lại ứng dụng.

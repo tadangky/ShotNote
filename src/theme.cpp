@@ -72,6 +72,8 @@ QMessageBox, QDialogButtonBox { button-layout: 0; }
 QStatusBar { background: %surface; border-top: 1px solid %border; }
 QStatusBar::item { border: none; }
 QStatusBar QLabel { color: %muted; padding: 2px 8px; }
+QToolBar#regionBar { border: 1px solid %border; border-radius: 8px; }
+QFrame#capturePreview { background: %surface; border: 1px solid %border; }
 QScrollArea#canvasArea { border: none; }
 QScrollArea#canvasArea QScrollBar { background: %backdrop; border: none; }
 QScrollArea#canvasArea QScrollBar:vertical { width: 12px; }

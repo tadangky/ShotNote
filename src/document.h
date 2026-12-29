@@ -25,7 +25,7 @@ class Document : public QObject
 public:
     explicit Document(QObject *parent = nullptr);
 
-    void setImage(const QImage &image);
+    void setImage(const QImage &image, const QRect &crop = {}); // empty: the whole image
     const QImage &image() const { return m_image; }
     bool isEmpty() const { return m_image.isNull(); }
 

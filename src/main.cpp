@@ -1,6 +1,7 @@
 #include "hotkeys.h"
 #include "icons.h"
 #include "inputmethod.h"
+#include "language.h"
 #include "mainwindow.h"
 #include "theme.h"
 
@@ -10,8 +11,6 @@
 #include <QDir>
 #include <QLocalServer>
 #include <QLocalSocket>
-#include <QLocale>
-#include <QTranslator>
 
 namespace {
 
@@ -68,10 +67,7 @@ int main(int argc, char *argv[])
     Theme::install();
     QApplication::setQuitOnLastWindowClosed(false); // keeps running without a window
 
-    QTranslator translator;
-    if (translator.load(QLocale(), QStringLiteral("shotnote"), QStringLiteral("_"),
-                        QStringLiteral(":/i18n")))
-        QApplication::installTranslator(&translator);
+    Language::apply(Language::saved());
     QApplication::setApplicationDisplayName(QStringLiteral("ShotNote"));
 
     QCommandLineParser parser;
@@ -96,7 +92,8 @@ int main(int argc, char *argv[])
         return 0;
 
     ScreenCapturer capturer;
-    MainWindow window(&capturer);
+    Hotkeys hotkeys;
+    MainWindow window(&capturer, &hotkeys);
 
     QLocalServer server;
     server.setSocketOptions(QLocalServer::UserAccessOption);
@@ -113,12 +110,13 @@ int main(int argc, char *argv[])
         read();
     });
 
-    Hotkeys hotkeys;
     QObject::connect(&hotkeys, &Hotkeys::regionRequested, &window,
                      [&] { window.capture(CaptureMode::Region); });
     QObject::connect(&hotkeys, &Hotkeys::screenRequested, &window,
                      [&] { window.capture(CaptureMode::Screen); });
-    const QStringList taken = hotkeys.registerAll();
+    QStringList taken;
+    for (const QKeySequence &key : hotkeys.registerAll())
+        taken.append(key.toString(QKeySequence::NativeText));
     if (!taken.isEmpty()) {
         window.notify(QCoreApplication::translate(
                           "main", "Used by another program: %1. On Windows 11, check Settings > "

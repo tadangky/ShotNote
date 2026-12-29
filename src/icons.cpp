@@ -17,8 +17,12 @@ void drawGlyph(QPainter &p, Glyph glyph, const QColor &ink)
     p.setBrush(Qt::NoBrush);
     switch (glyph) {
     case Glyph::Select:
-        p.drawPolygon(QPolygonF{{4, 4}, {9.5, 19}, {11.8, 11.8}, {19, 9.5}});
-        p.drawLine(QPointF(13.5, 13.5), QPointF(20, 20));
+        p.drawLine(QPointF(12, 3), QPointF(12, 21));
+        p.drawLine(QPointF(3, 12), QPointF(21, 12));
+        p.drawPolyline(QPolygonF{{9, 6}, {12, 3}, {15, 6}});
+        p.drawPolyline(QPolygonF{{9, 18}, {12, 21}, {15, 18}});
+        p.drawPolyline(QPolygonF{{6, 9}, {3, 12}, {6, 15}});
+        p.drawPolyline(QPolygonF{{18, 9}, {21, 12}, {18, 15}});
         break;
     case Glyph::Arrow:
         p.drawLine(QPointF(4, 20), QPointF(19, 5));
@@ -101,6 +105,14 @@ void drawGlyph(QPainter &p, Glyph glyph, const QColor &ink)
         p.drawPolyline(QPolygonF{{8, 5}, {4, 9}, {8, 13}});
         break;
     }
+    case Glyph::Window:
+        p.drawRoundedRect(QRectF(3, 4, 18, 16), 2, 2);
+        p.drawLine(QPointF(3, 9), QPointF(21, 9));
+        break;
+    case Glyph::Close:
+        p.drawLine(QPointF(6, 6), QPointF(18, 18));
+        p.drawLine(QPointF(18, 6), QPointF(6, 18));
+        break;
     case Glyph::MoreDown:
         p.translate(24, 0);
         p.rotate(90);

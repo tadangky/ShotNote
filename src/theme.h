@@ -2,6 +2,7 @@
 
 #include <QColor>
 #include <QList>
+#include <QSize>
 #include <QString>
 
 // Shared colors and sizes. The light and dark window colors are in theme.cpp.
@@ -22,6 +23,9 @@ inline constexpr QColor overlayDim{0, 0, 0, 110};
 inline constexpr int iconSize = 22;
 inline constexpr int handleSize = 9; // logical pixels, independent of zoom
 inline constexpr int hitTolerance = 5;
+inline constexpr int barGap = 10; // between a selected area and its tools
+inline constexpr QSize previewSize{240, 160}; // largest picture of a new capture
+inline constexpr int previewMargin = 16; // to the edges of the screen
 
 inline constexpr int defaultStroke = 4;
 inline constexpr int maxStroke = 40;

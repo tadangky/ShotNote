@@ -19,14 +19,19 @@ qt_add_library(capture_core STATIC
     src/annotation.cpp src/annotation.h
     src/autostart.cpp src/autostart.h
     src/canvas.cpp src/canvas.h
+    src/capturepreview.cpp src/capturepreview.h
     src/document.cpp src/document.h
     src/hotkeys.cpp src/hotkeys.h
     src/icons.cpp src/icons.h
     src/inputmethod.cpp src/inputmethod.h
+    src/language.cpp src/language.h
     src/mainwindow.cpp src/mainwindow.h
+    src/regionbar.cpp src/regionbar.h
     src/regionselector.cpp src/regionselector.h
     src/screencapturer.cpp src/screencapturer.h
+    src/settingsdialog.cpp src/settingsdialog.h
     src/theme.cpp src/theme.h
+    src/toolinfo.cpp src/toolinfo.h
 )
 target_include_directories(capture_core PUBLIC src)
 target_link_libraries(capture_core PUBLIC Qt6::Widgets)

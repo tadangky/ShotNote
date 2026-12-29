@@ -185,6 +185,9 @@ function Close-App($folder) {
 # Windows locks a running exe.
 function Assert-NotRunning($folder) {
     if (Get-RunningApp $folder) { throw "The app is running from $folder. Quit it with File > Quit or shotnote.exe --quit, then try again." }
+    # Any other program there locks the Qt files too, such as a copy built under an older name.
+    $other = Get-Process | Where-Object { $_.Path -and $_.Path.StartsWith("$folder\", 'OrdinalIgnoreCase') } | Select-Object -First 1
+    if ($other) { throw "Another program is running from ${folder}:`n  $($other.Path) (process $($other.Id))`nQuit it, then try again." }
 }
 
 function Invoke-Build {

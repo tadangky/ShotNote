@@ -10,12 +10,13 @@ Press `Print Screen`, drag over an area, then mark it up with arrows, circles an
 ## Features
 
 - **Capture** an area or a whole screen, at once with a shortcut or after a delay.
+- **Annotate on the spot**: a small toolbar appears next to the selected area, which you can still move and resize.
 - **Annotate** with arrows, lines, rectangles, ellipses, pen, highlighter, text notes and numbered markers.
 - **Pixelate** or **crop** parts of the image.
 - **Undo and redo** every edit, including crops. Annotations stay editable: move, resize, recolor or delete them.
 - **Save** as PNG or JPEG, **copy** to the clipboard, and **open** or **paste** existing images.
 - **Runs in the background**, without a tray icon, and can start with the computer.
-- **English and Vietnamese** interface, chosen from the system language.
+- **English and Vietnamese** interface, and shortcuts you can change.
 
 ![Dragging over part of the screen to select it, with the size shown in pixels](docs/images/select-area.png)
 
@@ -38,10 +39,36 @@ on X11 only. The AppImage includes the plugin.
 | --- | --- |
 | Capture an area | `PrintScreen` or `Ctrl+PrintScreen` (Windows, from anywhere) or `Ctrl+N` |
 | Capture the screen with the pointer | `Ctrl+Shift+PrintScreen` (Windows, from anywhere) or `Ctrl+Shift+N` |
+| Settings: shortcuts and language | `Ctrl+,` |
 | Undo / Redo | `Ctrl+Z` / `Ctrl+Y` or `Ctrl+Shift+Z` |
 | Save / Copy / Paste image | `Ctrl+S` / `Ctrl+C` / `Ctrl+V` |
 | Finish a note | `Ctrl+Enter`, `Esc`, or click outside it |
 | Zoom | `Ctrl` + mouse wheel, `Ctrl+0` (actual size), `Ctrl+9` (fit to window) |
+
+#### Capturing an area
+
+After you drag over an area, it stays on the screen with a toolbar next to it.
+
+| Task | How |
+| --- | --- |
+| Change the area | Drag its round handles to resize it, or its inside with the Select tool (`V`) to move it |
+| Start again | Drag outside the area, as long as nothing is drawn |
+| Draw | Choose a tool; the keys below work here too |
+| Change thickness or text size | Turn the mouse wheel, or use the number field |
+| Copy and close | The **Copy** button, `Enter` or `Ctrl+C` |
+| Save to a file and close | `Ctrl+S` |
+| Continue in the app's window | `Ctrl+O`; the annotations stay editable |
+| Close without copying | `Esc` |
+
+#### Capturing the whole screen
+
+With the shortcut, the picture is copied at once: paste it with `Ctrl+V` in any program. A small copy appears in the
+lower right corner of the screen for 6 seconds, or as long as the pointer is on it, without taking the focus. Click it to
+open the picture in the app. If it is gone, open the app and press `Ctrl+V`. When started from the app's own window, the
+picture opens there directly, and is copied as well.
+
+On Linux with Wayland the picture of the whole screen opens in the app instead, without being copied, because Wayland
+does not let a program in the background place a window or use the clipboard.
 
 While selecting an area, click without dragging to take the whole screen, or press `Esc` to cancel.
 
@@ -73,7 +100,16 @@ File > Quit (`Ctrl+Q`) or run `shotnote --quit`.
 > **Sensitive data:** pixelating averages whole blocks, so the original pixels are not in the exported
 > image, but large text can still be guessed. Crop out passwords and similar data instead.
 
+### Shortcuts and language
+
+File > Settings (`Ctrl+,`) changes the language at once, without a restart. On Windows it also changes the shortcuts that
+work from anywhere: click a field and press the new keys, or clear it to switch that shortcut off. Letters, digits and
+similar keys need `Ctrl`, `Alt` or the Windows key. A shortcut that another program holds is refused.
+**Default shortcuts** brings back the ones listed above.
+
 ### Print Screen on Windows
+
+This applies while `PrintScreen` is one of the shortcuts in the settings.
 
 The key works while the app is running, including in the background. During that time
 `PrintScreen` no longer copies the screen to the clipboard; `Alt+PrintScreen` is unchanged. If Windows opens
@@ -217,8 +253,11 @@ for Fcitx, the app tries that plugin first and then reaches Fcitx 5 through its 
 | `Canvas` | Shows the document and turns mouse and keyboard input into undoable edits. |
 | `ScreenCapturer` | `QScreen::grabWindow` on Windows, macOS and X11. |
 | `PortalCapture` | xdg-desktop-portal on Wayland. Built with `WITH_PORTAL`, on by default on Linux only. |
-| `RegionSelector` | One overlay per screen, so a selection cannot span two screens. |
+| `RegionSelector` | One overlay per screen, so a selection cannot span two screens. Annotating there uses the same `Document` and `Canvas` as the window. |
+| `RegionBar` | The toolbar next to the selected area. |
+| `CapturePreview` | The small picture in the corner after a capture of the whole screen. |
 | `Hotkeys`, `Autostart` | Global shortcuts and starting at login. |
+| `SettingsDialog`, `Language` | Choosing shortcuts and language. `MainWindow` rebuilds its menus and bars when the language changes. |
 | `inputmethod` | Makes Fcitx work with the official Qt packages on Linux. |
 | `Theme` | Flat light and dark look on Windows and Linux. Change the colors in `theme.cpp`, not in the widgets. |
 

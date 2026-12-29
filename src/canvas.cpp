@@ -201,6 +201,11 @@ int Canvas::handleAt(QPointF widgetPos) const
     return -1;
 }
 
+bool Canvas::isFreeAt(QPointF widgetPos) const
+{
+    return !m_editor && m_drag == Drag::None && handleAt(widgetPos) < 0 && !itemAt(toImage(widgetPos));
+}
+
 void Canvas::updateCursor(QPointF widgetPos)
 {
     if (m_tool == Tool::Crop) {
@@ -497,8 +502,10 @@ void Canvas::keyPressEvent(QKeyEvent *event)
             cancelDrag();
         else if (!m_cropArea.isEmpty())
             setCropArea({});
-        else
+        else if (m_selectedId)
             select(0);
+        else
+            event->ignore(); // nothing to drop: lets the capture overlay close
         return;
     }
     if (!m_cropArea.isEmpty() && (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter)) {

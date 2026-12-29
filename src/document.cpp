@@ -32,12 +32,12 @@ private:
 
 Document::Document(QObject *parent) : QObject(parent) {}
 
-void Document::setImage(const QImage &image)
+void Document::setImage(const QImage &image, const QRect &crop)
 {
     m_image = image.convertToFormat(QImage::Format_ARGB32_Premultiplied);
     m_image.setDevicePixelRatio(1);
     m_undo.clear();
-    setState({{}, m_image.rect()});
+    setState({{}, crop.isEmpty() ? m_image.rect() : crop.intersected(m_image.rect())});
 }
 
 const Annotation *Document::find(int id) const

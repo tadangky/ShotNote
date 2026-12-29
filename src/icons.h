@@ -6,7 +6,7 @@
 
 enum class Glyph {
     Select, Arrow, Line, Rect, Ellipse, Pen, Highlighter, Text, Number, Mosaic, Crop,
-    Region, Screen, Open, Save, Copy, Undo, Redo, MoreRight, MoreDown
+    Region, Screen, Open, Save, Copy, Undo, Redo, MoreRight, MoreDown, Close, Window
 };
 
 // Line icons drawn in the current palette, so they follow light and dark mode.

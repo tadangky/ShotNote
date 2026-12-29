@@ -1,18 +1,26 @@
 #include "autostart.h"
 #include "canvas.h"
+#include "capturepreview.h"
 #include "document.h"
 #include "hotkeys.h"
 #include "inputmethod.h"
+#include "language.h"
 #include "mainwindow.h"
 #include "regionselector.h"
+#include "settingsdialog.h"
 #include "theme.h"
 
 #include <QAbstractButton>
 #include <QAction>
+#include <QClipboard>
+#include <QComboBox>
 #include <QDialogButtonBox>
 #include <QElapsedTimer>
 #include <QFileDialog>
 #include <QInputMethodEvent>
+#include <QKeySequenceEdit>
+#include <QLabel>
+#include <QMenuBar>
 #include <QMessageBox>
 #include <QPainter>
 #include <QPlainTextEdit>
@@ -91,6 +99,51 @@ public:
     int calls = 0;
 };
 
+// Keeps the real shortcuts untouched.
+class FakeHotkeys : public Hotkeys
+{
+public:
+    bool isSupported() const override { return true; }
+    Keys active = Keys(SlotCount);
+    Keys heldByOthers;
+
+protected:
+    bool registerKey(int slot, const QKeySequence &key) override
+    {
+        if (heldByOthers.contains(key))
+            return false;
+        active[slot] = key;
+        return true;
+    }
+    void unregisterKey(int slot) override { active[slot] = {}; }
+};
+
+CapturePreview *findPreview()
+{
+    for (QWidget *w : QApplication::topLevelWidgets()) {
+        auto *preview = qobject_cast<CapturePreview *>(w);
+        if (preview && preview->isVisible())
+            return preview;
+    }
+    return nullptr;
+}
+
+QList<RegionOverlay *> visibleOverlays()
+{
+    QList<RegionOverlay *> found;
+    for (QWidget *w : QApplication::topLevelWidgets()) {
+        auto *overlay = qobject_cast<RegionOverlay *>(w);
+        if (overlay && overlay->isVisible())
+            found.append(overlay);
+    }
+    return found;
+}
+
+QString vietnameseFolder()
+{
+    return QFileInfo(QStringLiteral(VI_QM)).path();
+}
+
 } // namespace
 
 class TestShotNote : public QObject
@@ -102,6 +155,8 @@ private slots:
     {
         QVERIFY(m_dir.isValid());
         QApplication::setAttribute(Qt::AA_DontUseNativeDialogs); // tests must reach their buttons
+        QApplication::setOrganizationName(QStringLiteral("shotnote-test"));
+        QApplication::setApplicationName(QStringLiteral("shotnote-test"));
         QSettings::setDefaultFormat(QSettings::IniFormat);
         QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, m_dir.path());
     }
@@ -569,33 +624,166 @@ private slots:
 
     void regionUsesDevicePixels()
     {
+        const auto areaAfter = [](QPoint from, QPoint to) {
+            RegionOverlay overlay({nullptr, whiteImage(800, 600)});
+            overlay.resize(400, 300); // a screen at 200 %
+            drag(&overlay, from, to);
+            return overlay.document()->state().crop;
+        };
+        QCOMPARE(areaAfter({10, 20}, {109, 69}), QRect(20, 40, 200, 100));
+        QCOMPARE(areaAfter({300, 200}, {900, 900}), QRect(600, 400, 200, 200)); // beyond the edge
+        QCOMPARE(areaAfter({50, 50}, {50, 50}), QRect(0, 0, 800, 600)); // a click
+    }
+
+    void regionCanBeChanged()
+    {
         RegionOverlay overlay({nullptr, whiteImage(800, 600)});
-        overlay.resize(400, 300); // a screen at 200 %
-        QSignalSpy selected(&overlay, &RegionOverlay::selected);
-        drag(&overlay, {10, 20}, {109, 69});
-        QCOMPARE(selected.takeFirst().first().value<QImage>().size(), QSize(200, 100));
-        drag(&overlay, {300, 200}, {900, 900}); // beyond the edge
-        QCOMPARE(selected.takeFirst().first().value<QImage>().size(), QSize(200, 200));
-        QTest::mouseClick(&overlay, Qt::LeftButton, {}, {50, 50});
-        QCOMPARE(selected.takeFirst().first().value<QImage>().size(), QSize(800, 600));
+        overlay.resize(800, 600);
+        overlay.show();
+        drag(&overlay, {100, 100}, {299, 249});
+        const auto area = [&] { return overlay.document()->state().crop; };
+        QCOMPARE(area(), QRect(100, 100, 200, 150));
+        QCOMPARE(overlay.canvas()->geometry(), area());
+
+        // The canvas and handles move below the pointer, so positions are of the overlay.
+        const auto dragAt = [&](QPoint from, QPoint to) {
+            QWidget *target = overlay.childAt(from);
+            QTest::mousePress(target, Qt::LeftButton, {}, target->mapFrom(&overlay, from));
+            for (const QPoint &p : {(from + to) / 2, to})
+                QTest::mouseMove(target, target->mapFrom(&overlay, p));
+            QTest::mouseRelease(target, Qt::LeftButton, {}, target->mapFrom(&overlay, to));
+        };
+        dragAt({299, 249}, {339, 269}); // the lower right corner
+        QCOMPARE(area(), QRect(100, 100, 240, 170));
+        dragAt({200, 180}, {230, 200}); // the inside moves it
+        QCOMPARE(area(), QRect(130, 120, 240, 170));
+        dragAt({200, 180}, {-900, 180}); // never beyond the screen
+        QCOMPARE(area(), QRect(0, 120, 240, 170));
+        QCOMPARE(overlay.canvas()->geometry(), area());
+
+        // Annotations stay where they are, and drawing does not move the area.
+        overlay.canvas()->setTool(Tool::Rect);
+        dragAt({50, 150}, {150, 250});
+        QCOMPARE(area(), QRect(0, 120, 240, 170));
+        const QRectF drawn = overlay.document()->state().items.first().bounds();
+        overlay.canvas()->setTool(Tool::Select);
+        dragAt({200, 200}, {240, 200});
+        QCOMPARE(area().x(), 40);
+        QCOMPARE(overlay.document()->state().items.first().bounds(), drawn);
+        overlay.document()->undoStack()->undo();
+        QCOMPARE(area().x(), 0);
+
+        // A click outside starts again only while nothing has been drawn.
+        QTest::mouseClick(&overlay, Qt::LeftButton, {}, {700, 50});
+        QCOMPARE(area(), QRect(0, 120, 240, 170));
+        overlay.document()->undoStack()->undo();
+        drag(&overlay, {500, 100}, {599, 199});
+        QCOMPARE(area(), QRect(500, 100, 100, 100));
+    }
+
+    void regionBarStaysOnScreen()
+    {
+        for (const QRect &r : {QRect(500, 100, 300, 200), QRect(0, 0, 60, 60), QRect(900, 400, 299, 299),
+                               QRect(0, 0, 1199, 699)}) {
+            RegionOverlay overlay({nullptr, whiteImage(1200, 700)});
+            overlay.resize(1200, 700);
+            overlay.show();
+            drag(&overlay, r.topLeft(), r.bottomRight());
+            const auto *bar = overlay.findChild<QToolBar *>();
+            QVERIFY(bar && bar->isVisible());
+            QVERIFY(overlay.rect().contains(bar->geometry()));
+            QCOMPARE(bar->width(), bar->sizeHint().width()); // no button is hidden
+            if (r.height() < 600)
+                QVERIFY(!bar->geometry().intersects(overlay.canvas()->geometry()));
+        }
+    }
+
+    void regionKeys()
+    {
+        RegionOverlay overlay({nullptr, whiteImage()});
+        overlay.resize(400, 300);
+        overlay.show();
+        QSignalSpy copied(&overlay, &RegionOverlay::copyRequested);
+        QSignalSpy cancelled(&overlay, &RegionOverlay::cancelled);
+        drag(&overlay, {100, 100}, {199, 179});
+        Canvas *canvas = overlay.canvas();
+        canvas->setTool(Tool::Text);
+        QTest::mouseClick(canvas, Qt::LeftButton, {}, {10, 10});
+        auto *editor = canvas->findChild<QPlainTextEdit *>();
+        QTest::keyClicks(editor, QStringLiteral("Hi"));
+        QTest::keyClick(editor, Qt::Key_Return); // a new line, not a copy
+        QCOMPARE(copied.count(), 0);
+        QTest::keyClick(editor, Qt::Key_Escape); // finishes the note only
+        QCOMPARE(cancelled.count(), 0);
+        QCOMPARE(overlay.document()->state().items.size(), 1);
+        QTest::keyClick(canvas, Qt::Key_Return);
+        QCOMPARE(copied.count(), 1);
+        const QImage image = copied.first().first().value<QImage>();
+        QCOMPARE(image.size(), QSize(100, 80));
+        QVERIFY(image != overlay.document()->image().copy(100, 100, 100, 80)); // with the note
+        auto *size = overlay.findChild<QSpinBox *>();
+        QTest::keyClick(size, Qt::Key_Return); // finishes the number only
+        QCOMPARE(copied.count(), 1);
+        QTest::keyClick(canvas, Qt::Key_Escape);
+        QCOMPARE(cancelled.count(), 1);
     }
 
     void regionSelectorAnswersOnce()
     {
         auto *selector = new RegionSelector(this);
-        QSignalSpy selected(selector, &RegionSelector::selected);
-        QSignalSpy cancelled(selector, &RegionSelector::cancelled);
-        selector->start({{QGuiApplication::primaryScreen(), whiteImage()}});
-        RegionOverlay *overlay = nullptr;
-        for (QWidget *w : QApplication::topLevelWidgets()) {
-            if (auto *o = qobject_cast<RegionOverlay *>(w))
-                overlay = o;
-        }
-        QVERIFY(overlay);
-        QTest::keyClick(overlay, Qt::Key_Escape);
-        overlay->close();
-        QCOMPARE(cancelled.count(), 1);
-        QCOMPARE(selected.count(), 0);
+        QSignalSpy closed(selector, &RegionSelector::closed);
+        selector->start({{QGuiApplication::primaryScreen(), whiteImage()},
+                         {QGuiApplication::primaryScreen(), whiteImage()}});
+        const auto overlays = visibleOverlays();
+        QCOMPARE(overlays.size(), 2);
+        drag(overlays.first(), {10, 10}, {60, 60});
+        drag(overlays.last(), {10, 10}, {60, 60}); // only one screen at a time
+        QVERIFY(overlays.first()->isEditing());
+        QVERIFY(!overlays.last()->isEditing());
+        QTest::keyClick(overlays.last(), Qt::Key_Escape);
+        overlays.first()->close();
+        QCOMPARE(closed.count(), 1);
+        QVERIFY(visibleOverlays().isEmpty());
+    }
+
+    void areaIsCopiedWithoutOpeningTheWindow()
+    {
+        FakeCapturer capturer;
+        MainWindow window(&capturer);
+        QSignalSpy finished(&window, &MainWindow::captureFinished);
+        QApplication::clipboard()->clear();
+        window.capture(CaptureMode::Region);
+        QTRY_COMPARE(visibleOverlays().size(), 1);
+        RegionOverlay *overlay = visibleOverlays().first();
+        drag(overlay, {20, 20}, {119, 69});
+        QVERIFY(!window.isVisible());
+        QVERIFY(QApplication::clipboard()->image().isNull()); // not before the user says so
+        const QSize wanted = overlay->document()->state().crop.size();
+        action(*overlay, "Copy")->trigger();
+        QCOMPARE(finished.count(), 1);
+        QVERIFY(visibleOverlays().isEmpty());
+        QVERIFY(!window.isVisible());
+        QVERIFY(!findPreview());
+        QCOMPARE(QApplication::clipboard()->image().size(), wanted);
+    }
+
+    void areaOpensInTheWindowWithItsDrawing()
+    {
+        FakeCapturer capturer;
+        MainWindow window(&capturer);
+        window.capture(CaptureMode::Region);
+        QTRY_COMPARE(visibleOverlays().size(), 1);
+        RegionOverlay *overlay = visibleOverlays().first();
+        drag(overlay, {40, 40}, {239, 189});
+        overlay->canvas()->setTool(Tool::Rect);
+        drag(overlay->canvas(), {20, 20}, {90, 80});
+        const QImage expected = overlay->document()->render();
+        action(*overlay, "Open in ShotNote")->trigger();
+        QVERIFY(visibleOverlays().isEmpty());
+        QVERIFY(window.isVisible());
+        QCOMPARE(window.document()->render(), expected);
+        QCOMPARE(window.document()->state().items.size(), 1); // still editable
+        QVERIFY(window.isWindowModified());
     }
 
     void windowCapturesScreen()
@@ -609,8 +797,192 @@ private slots:
         QVERIFY(!window.isVisible());
         QVERIFY(finished.wait());
         QCOMPARE(capturer.calls, 1);
+        QVERIFY(window.isVisible()); // back, but with the picture only in the corner
+        QVERIFY(window.document()->isEmpty());
+        QCOMPARE(QApplication::clipboard()->image().size(), QSize(400, 300));
+        QVERIFY(findPreview());
+    }
+
+    void previewOpensTheEditor()
+    {
+        FakeCapturer capturer;
+        MainWindow window(&capturer); // in the background
+        QSignalSpy finished(&window, &MainWindow::captureFinished);
+        QApplication::clipboard()->clear();
+        window.capture(CaptureMode::Screen);
+        QVERIFY(finished.wait());
+        QVERIFY(!window.isVisible());
+        QCOMPARE(QApplication::clipboard()->image().size(), QSize(400, 300));
+        QPointer<CapturePreview> preview = findPreview();
+        QVERIFY(preview);
+        QVERIFY(preview->testAttribute(Qt::WA_ShowWithoutActivating));
+        QVERIFY(QGuiApplication::primaryScreen()->availableGeometry().contains(preview->geometry()));
+        QTest::mouseClick(preview, Qt::LeftButton, {}, {5, 5});
         QVERIFY(window.isVisible());
-        QCOMPARE(window.document()->render().size(), QSize(400, 300));
+        QCOMPARE(window.document()->image().size(), QSize(400, 300));
+        QTRY_VERIFY(!preview);
+    }
+
+    void previewGoesAwayByItself()
+    {
+        QPointer<CapturePreview> preview = new CapturePreview(whiteImage(3000, 40), QStringLiteral("Copied"));
+        preview->setTimeout(100);
+        QSignalSpy clicked(preview, &CapturePreview::clicked);
+#ifdef Q_OS_WIN
+        const HWND focused = GetForegroundWindow();
+#endif
+        preview->showOn(QGuiApplication::primaryScreen());
+#ifdef Q_OS_WIN
+        if (QGuiApplication::platformName() == QLatin1String("windows")) {
+            QVERIFY(QTest::qWaitForWindowExposed(preview));
+            QCOMPARE(GetForegroundWindow(), focused); // the user can go on typing
+        }
+#endif
+        QEnterEvent enter({5, 5}, {5, 5}, {5, 5});
+        QApplication::sendEvent(preview, &enter);
+        QTest::qWait(300);
+        QVERIFY(preview); // the pointer is on it
+        QEvent leave(QEvent::Leave);
+        QApplication::sendEvent(preview, &leave);
+        QTRY_VERIFY(!preview);
+        QCOMPARE(clicked.count(), 0);
+    }
+
+    void previewIsNotInTheNextCapture()
+    {
+        class Capturer : public FakeCapturer
+        {
+        public:
+            void capture() override
+            {
+                previewSeen |= findPreview() != nullptr;
+                FakeCapturer::capture();
+            }
+            bool previewSeen = false;
+        } capturer;
+        MainWindow window(&capturer);
+        QSignalSpy finished(&window, &MainWindow::captureFinished);
+        window.capture(CaptureMode::Screen);
+        QVERIFY(finished.wait());
+        QVERIFY(findPreview());
+        window.capture(CaptureMode::Screen);
+        QVERIFY(finished.wait());
+        QVERIFY(!capturer.previewSeen);
+    }
+
+    void captureFromTheWindowOpensInIt()
+    {
+        FakeCapturer capturer;
+        MainWindow window(&capturer);
+        window.show();
+        QSignalSpy finished(&window, &MainWindow::captureFinished);
+        action(window, "Capture screen")->trigger();
+        QVERIFY(finished.wait());
+        QVERIFY(window.isVisible());
+        QCOMPARE(window.document()->image().size(), QSize(400, 300));
+        QCOMPARE(QApplication::clipboard()->image().size(), QSize(400, 300));
+        QVERIFY(!findPreview());
+    }
+
+    void settingsChangeShortcuts()
+    {
+        const auto cleanUp = qScopeGuard([] { QSettings().clear(); });
+        FakeHotkeys hotkeys;
+        QCOMPARE(hotkeys.registerAll(), Hotkeys::Keys());
+        QCOMPARE(hotkeys.active, Hotkeys::defaults());
+        const QKeySequence wanted(Qt::CTRL | Qt::ALT | Qt::Key_S);
+        const QKeySequence taken(Qt::CTRL | Qt::ALT | Qt::Key_T);
+        hotkeys.heldByOthers = {taken};
+        {
+            SettingsDialog dialog(&hotkeys);
+            dialog.show();
+            QCOMPARE(hotkeys.active, Hotkeys::Keys(Hotkeys::SlotCount)); // free while choosing
+            const auto edits = dialog.findChildren<QKeySequenceEdit *>();
+            QCOMPARE(edits.size(), int(Hotkeys::SlotCount));
+            const auto *error = dialog.findChild<QLabel *>(QStringLiteral("error"));
+            const auto refuses = [&](const QKeySequence &key) {
+                edits.first()->setKeySequence(key);
+                dialog.accept();
+                return dialog.isVisible() && error->isVisible();
+            };
+            QVERIFY(refuses(taken));
+            QVERIFY(refuses(QKeySequence(Qt::Key_S))); // needed for typing
+            QVERIFY(refuses(Hotkeys::defaults().at(Hotkeys::Screen))); // used twice
+            QCOMPARE(Hotkeys::saved(), Hotkeys::defaults());
+            edits.first()->clear();
+            QTest::keyClick(edits.first(), Qt::Key_S, Qt::ControlModifier | Qt::AltModifier);
+            edits.at(1)->clear();
+            dialog.accept();
+            QVERIFY(!dialog.isVisible());
+        }
+        const Hotkeys::Keys expected{wanted, {}, Hotkeys::defaults().at(Hotkeys::Screen)};
+        QCOMPARE(hotkeys.active, expected);
+        QCOMPARE(Hotkeys::saved(), expected);
+
+        SettingsDialog cancelled(&hotkeys);
+        cancelled.findChildren<QKeySequenceEdit *>().first()->clear();
+        cancelled.reject();
+        QCOMPARE(hotkeys.active, expected);
+    }
+
+    // A key that was already taken must not keep the user from saving the language.
+    void settingsIgnoreOldConflicts()
+    {
+        const auto cleanUp = qScopeGuard([] { QSettings().clear(); });
+        FakeHotkeys hotkeys;
+        hotkeys.heldByOthers = {Hotkeys::defaults().first()};
+        SettingsDialog dialog(&hotkeys);
+        dialog.show();
+        auto *language = dialog.findChild<QComboBox *>(QStringLiteral("language"));
+        language->setCurrentIndex(language->findData(QStringLiteral("vi")));
+        dialog.accept();
+        QVERIFY(!dialog.isVisible());
+        QCOMPARE(Language::saved(), QStringLiteral("vi"));
+    }
+
+    void languageChangesWhileRunning()
+    {
+        const auto cleanUp = qScopeGuard([] { Language::apply(QStringLiteral("en")); });
+        FakeCapturer capturer;
+        MainWindow window(&capturer);
+        window.show();
+        window.setImage(whiteImage());
+        window.canvas()->setTool(Tool::Rect);
+        drag(window.canvas(), {20, 20}, {120, 90});
+        action(window, "Ellipse")->trigger();
+        action(window, "Blue")->trigger();
+        const auto stroke = [&] { return window.findChildren<QSpinBox *>().at(1); };
+        stroke()->setValue(9);
+        const QImage before = window.document()->render();
+        const auto bars = window.findChildren<QToolBar *>().size();
+        const auto actionNames = [&] {
+            QStringList names;
+            for (const QAction *a : window.findChildren<QAction *>()) {
+                if (!a->text().isEmpty()) // Qt adds separators of its own
+                    names.append(a->text() + QLatin1Char('/') + QLatin1String(a->parent()->metaObject()->className()));
+            }
+            names.sort();
+            return names;
+        };
+        const QStringList actions = actionNames();
+
+        Language::apply(QStringLiteral("vi"), vietnameseFolder());
+        QTRY_COMPARE(window.menuBar()->actions().first()->text(), QStringLiteral("&Tệp"));
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        QCOMPARE(window.findChildren<QToolBar *>().size(), bars);
+        QCOMPARE(window.document()->render(), before);
+        QCOMPARE(window.canvas()->tool(), Tool::Ellipse);
+        QCOMPARE(stroke()->value(), 9);
+        QVERIFY(window.isWindowModified());
+
+        Language::apply(QStringLiteral("en"));
+        QTRY_COMPARE(window.menuBar()->actions().first()->text(), QStringLiteral("&File"));
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        QCOMPARE(actionNames(), actions); // nothing lost or left over
+        QVERIFY(action(window, "Blue")->isChecked());
+        QVERIFY(action(window, "Ellipse")->isChecked());
+        window.document()->undoStack()->undo();
+        QCOMPARE(window.document()->render(), whiteImage());
     }
 
     void declinedCaptureKeepsImage()
@@ -688,6 +1060,8 @@ private slots:
         QSignalSpy finished(&window, &MainWindow::captureFinished);
         window.capture(CaptureMode::Screen);
         QVERIFY(finished.wait());
+        QVERIFY(findPreview());
+        QTest::mouseClick(findPreview(), Qt::LeftButton, {}, {5, 5});
         QVERIFY(window.isVisible());
         QCOMPARE(window.document()->image().size(), QSize(400, 300));
         QCOMPARE(questions, 1);
@@ -891,9 +1265,30 @@ private slots:
         QVERIFY(!shot.isNull());
         if (!dir.isEmpty()) {
             QVERIFY(shot.save(dir + QStringLiteral("/window_%1.png").arg(suffix)));
+            SettingsDialog settings(nullptr);
+            FakeHotkeys hotkeys;
+            SettingsDialog withKeys(&hotkeys);
+            settings.show();
+            withKeys.show();
+            QCoreApplication::processEvents();
+            QVERIFY(settings.grab().save(dir + QStringLiteral("/settings_nokeys_%1.png").arg(suffix)));
+            QVERIFY(withKeys.grab().save(dir + QStringLiteral("/settings_%1.png").arg(suffix)));
+            auto *preview = new CapturePreview(window.document()->render(),
+                                               QCoreApplication::translate("MainWindow", "Copied. Click to edit."));
+            preview->showOn(QGuiApplication::primaryScreen());
+            QVERIFY(preview->grab().save(dir + QStringLiteral("/preview_%1.png").arg(suffix)));
+            preview->close();
             RegionOverlay overlay({nullptr, window.document()->render()});
             overlay.resize(800, 500);
             QVERIFY(overlay.grab().save(dir + QStringLiteral("/overlay.png")));
+            RegionOverlay editing({nullptr, whiteImage(1200, 700)});
+            editing.resize(1200, 700);
+            editing.show();
+            drag(&editing, {200, 100}, {999, 499});
+            editing.canvas()->setTool(Tool::Arrow);
+            drag(editing.canvas(), {100, 100}, {300, 200});
+            QCoreApplication::processEvents();
+            QVERIFY(editing.grab().save(dir + QStringLiteral("/editing_%1.png").arg(suffix)));
             window.resize(480, 480);
             QTest::qWait(50); // lay out the bars
             QVERIFY(window.grab().save(dir + QStringLiteral("/narrow_%1.png").arg(suffix)));
@@ -950,13 +1345,59 @@ private slots:
         msg.message = WM_HOTKEY;
         msg.wParam = 1;
         QVERIFY(hotkeys.nativeEventFilter("windows_generic_MSG", &msg, nullptr));
-        msg.wParam = 2;
+        msg.wParam = 3;
         QVERIFY(hotkeys.nativeEventFilter("windows_generic_MSG", &msg, nullptr));
         QCOMPARE(region.count(), 1);
         QCOMPARE(screen.count(), 1);
-        msg.wParam = 3; // Print Screen alone
+        msg.wParam = 2; // the second shortcut for an area
         QVERIFY(hotkeys.nativeEventFilter("windows_generic_MSG", &msg, nullptr));
         QCOMPARE(region.count(), 2);
+    }
+
+    void hotkeyChoices()
+    {
+        QVERIFY(Hotkeys::isUsable(QKeySequence(Qt::Key_Print)));
+        QVERIFY(Hotkeys::isUsable(QKeySequence(Qt::Key_F8)));
+        QVERIFY(Hotkeys::isUsable(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_1)));
+        QVERIFY(!Hotkeys::isUsable(QKeySequence(Qt::SHIFT | Qt::Key_A)));
+        QVERIFY(!Hotkeys::isUsable(QKeySequence(Qt::CTRL | Qt::Key_VolumeUp)));
+        QVERIFY(!Hotkeys::isUsable(QKeySequence(Qt::CTRL | Qt::Key_K, Qt::CTRL | Qt::Key_C)));
+    }
+
+    // Windows sends only the release of this key, and Qt drops it.
+    void settingsRecordPrintScreen()
+    {
+        class Dialog : public SettingsDialog
+        {
+        public:
+            using SettingsDialog::nativeEvent;
+            using SettingsDialog::SettingsDialog;
+        };
+        FakeHotkeys hotkeys;
+        Dialog dialog(&hotkeys);
+        dialog.show();
+        auto *edit = dialog.findChildren<QKeySequenceEdit *>().first();
+        edit->clear();
+        edit->setFocus();
+        MSG msg{};
+        msg.message = WM_KEYUP;
+        msg.wParam = VK_SNAPSHOT;
+        QVERIFY(dialog.nativeEvent("windows_generic_MSG", &msg, nullptr));
+        QCOMPARE(edit->keySequence()[0].key(), Qt::Key_Print);
+    }
+
+    void registersChosenHotkeys()
+    {
+        if (QGuiApplication::platformName() == QLatin1String("offscreen"))
+            QSKIP("needs a real desktop");
+        const QKeySequence key(Qt::CTRL | Qt::ALT | Qt::SHIFT | Qt::Key_F9);
+        Hotkeys first;
+        QCOMPARE(first.apply({key}), Hotkeys::Keys());
+        QCOMPARE(first.apply({{}, key}), Hotkeys::Keys()); // the old one was released
+        first.suspend();
+        QVERIFY(RegisterHotKey(nullptr, 99, MOD_CONTROL | MOD_ALT | MOD_SHIFT, VK_F9));
+        QCOMPARE(first.apply({key}), Hotkeys::Keys{key}); // held by someone else
+        UnregisterHotKey(nullptr, 99);
     }
 
     // Holds the real keys for a moment. Close the app before running this one.
@@ -965,9 +1406,9 @@ private slots:
         if (QGuiApplication::platformName() == QLatin1String("offscreen"))
             QSKIP("needs a real desktop");
         Hotkeys hotkeys;
-        QCOMPARE(hotkeys.registerAll(), QStringList());
+        QCOMPARE(hotkeys.registerAll(), Hotkeys::Keys());
         QSignalSpy region(&hotkeys, &Hotkeys::regionRequested);
-        PostThreadMessageW(GetCurrentThreadId(), WM_HOTKEY, 3, 0); // through the Qt event loop
+        PostThreadMessageW(GetCurrentThreadId(), WM_HOTKEY, 1, 0); // through the Qt event loop
         QTRY_COMPARE(region.count(), 1);
     }
 #endif

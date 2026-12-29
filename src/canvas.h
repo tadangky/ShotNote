@@ -31,6 +31,7 @@ public:
     bool isEditingText() const { return m_editor != nullptr; }
     void commitText();
     void deleteSelected();
+    bool isFreeAt(QPointF widgetPos) const; // nothing to select or drag there
 
     // The area chosen with the crop tool. The image changes only in applyCrop().
     QRect cropArea() const { return m_cropArea.toRect(); }
