@@ -217,6 +217,25 @@ cấp quyền lần nữa.
 </details>
 
 <details>
+<summary><b>Linux, Wayland: công cụ chụp màn hình của GNOME mở ra?</b></summary>
+
+GNOME chỉ hỏi quyền chụp màn hình khi ứng dụng đang được focus, nên lệnh chụp từ nền bị từ chối. Khi đó ShotNote mở công
+cụ của GNOME: chụp ở đó, ảnh sẽ mở trong ShotNote. GNOME cũng giữ một bản trong thư mục ảnh chụp màn hình của nó. Để cho
+phép ShotNote chụp thẳng khi được khởi động cùng máy, chạy lệnh này một lần:
+
+```bash
+gdbus call --session --dest org.freedesktop.impl.portal.PermissionStore \
+  --object-path /org/freedesktop/impl/portal/PermissionStore \
+  --method org.freedesktop.impl.portal.PermissionStore.SetPermission \
+  screenshot true screenshot shotnote "['yes']"
+```
+
+Dùng `"['no']"` để thu hồi quyền. Tên `shotnote` lấy từ mục khởi động cùng máy; bản được mở theo cách khác có thể mang
+tên khác.
+
+</details>
+
+<details>
 <summary><b>Linux: gõ tiếng Việt bằng Fcitx không được?</b></summary>
 
 Cần Fcitx 5 có phần hỗ trợ IBus (gói `fcitx5-modules` trên Debian, Ubuntu) và bản dựng với Qt 6.7 trở lên; Fcitx 4
@@ -382,7 +401,7 @@ Sau khi đổi chuỗi hiển thị: `cmake --build build --target update_transl
   lưu trạng thái trước và sau. Tọa độ là điểm ảnh của ảnh gốc.
 - `Canvas`: hiển thị và biến thao tác chuột, phím thành các bước hoàn tác được.
 - `ScreenCapturer`: `QScreen::grabWindow` trên Windows, macOS và X11; `PortalCapture` (xdg-desktop-portal) trên
-  Wayland, bật bằng `WITH_PORTAL`, mặc định chỉ bật trên Linux.
+  Wayland, bật bằng `WITH_PORTAL`, mặc định chỉ bật trên Linux. Khi bị từ chối, nó chuyển sang công cụ chụp của desktop.
 - `RegionSelector`: một lớp phủ trên mỗi màn hình, nên một vùng chọn không trải qua hai màn hình. Khi vẽ ngay trên đó,
   nó dùng chung `Document` và `Canvas` với cửa sổ chính; `RegionBar` là thanh công cụ bên cạnh.
 - `CapturePreview`: ảnh nhỏ ở góc sau khi chụp cả màn hình.

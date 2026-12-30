@@ -43,6 +43,13 @@
 #ifdef Q_OS_WIN
 #include <qt_windows.h>
 #endif
+#ifdef HAS_PORTAL
+#include "capture/portalcapture.h"
+
+#include <QDBusConnection>
+#include <QDBusContext>
+#include <QDBusObjectPath>
+#endif
 
 namespace {
 
@@ -90,12 +97,15 @@ public:
     void capture() override
     {
         ++calls;
-        if (image.isNull())
+        if (!chosenImage.isNull())
+            emit chosen(chosenImage);
+        else if (image.isNull())
             emit failed(QString());
         else
             emit captured({{QGuiApplication::primaryScreen(), image}});
     }
     QImage image = whiteImage();
+    QImage chosenImage; // as if picked in the desktop's own tool
     int calls = 0;
 };
 
@@ -117,6 +127,38 @@ protected:
     }
     void unregisterKey(int slot) override { active[slot] = {}; }
 };
+
+#ifdef HAS_PORTAL
+// Answers screenshot requests with the given codes, one after the other.
+class FakePortal : public QObject, protected QDBusContext
+{
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "org.freedesktop.portal.Screenshot")
+
+public:
+    QList<uint> codes;
+    QString file;
+    QList<bool> interactive; // what each request asked for
+
+public slots:
+    QDBusObjectPath Screenshot(const QString &, const QVariantMap &options)
+    {
+        interactive.append(options.value(QStringLiteral("interactive")).toBool());
+        const QString sender = message().service().mid(1).replace(QLatin1Char('.'), QLatin1Char('_'));
+        const QString path = QStringLiteral("/org/freedesktop/portal/desktop/request/%1/%2")
+                                 .arg(sender, options.value(QStringLiteral("handle_token")).toString());
+        const uint code = codes.isEmpty() ? 2 : codes.takeFirst();
+        QVariantMap results;
+        if (code == 0)
+            results.insert(QStringLiteral("uri"), QUrl::fromLocalFile(file).toString());
+        QDBusMessage response = QDBusMessage::createSignal(
+            path, QStringLiteral("org.freedesktop.portal.Request"), QStringLiteral("Response"));
+        response << code << results;
+        connection().send(response);
+        return QDBusObjectPath(path);
+    }
+};
+#endif
 
 CapturePreview *findPreview()
 {
@@ -1451,6 +1493,71 @@ private slots:
         QCOMPARE(second.apply({key}), Hotkeys::Keys{key}); // held by the first
         first.suspend();
         QCOMPARE(second.apply({key}), Hotkeys::Keys());
+    }
+#endif
+
+    void opensPictureChosenInDesktopTool()
+    {
+        FakeCapturer capturer;
+        capturer.image = {};
+        FakeHotkeys hotkeys;
+        MainWindow window(&capturer, &hotkeys);
+        // The desktop's tool answers instead of the silent capture.
+        capturer.chosenImage = whiteImage(120, 80);
+        window.capture(CaptureMode::Region);
+        QTRY_VERIFY(window.isVisible());
+        QCOMPARE(window.findChild<Document *>()->image().size(), QSize(120, 80));
+        for (const QWidget *w : QApplication::topLevelWidgets())
+            QVERIFY(!qobject_cast<const RegionOverlay *>(w));
+        window.capture(CaptureMode::Region); // ready for the next one
+        QTRY_COMPARE(capturer.calls, 2);
+    }
+
+#ifdef HAS_PORTAL
+    void portalFallsBackToDesktopTool_data()
+    {
+        QTest::addColumn<QList<uint>>("codes");
+        QTest::addColumn<QList<bool>>("interactive");
+        QTest::addColumn<QString>("result");
+        QTest::addColumn<bool>("fileKept");
+        QTest::newRow("allowed") << QList<uint>{0} << QList<bool>{false} << "finished" << false;
+        QTest::newRow("declined") << QList<uint>{1} << QList<bool>{false} << "failed" << true;
+        QTest::newRow("refused") << QList<uint>{2, 0} << QList<bool>{false, true} << "chosen" << true;
+        QTest::newRow("refused, then closed") << QList<uint>{2, 2} << QList<bool>{false, true} << "failed" << true;
+    }
+
+    void portalFallsBackToDesktopTool()
+    {
+        if (!qEnvironmentVariableIsSet("SHOTNOTE_TEST_BUS"))
+            QSKIP("needs a private D-Bus session, which ctest starts");
+        QFETCH(QList<uint>, codes);
+        QFETCH(QList<bool>, interactive);
+        QFETCH(QString, result);
+        QFETCH(bool, fileKept);
+
+        FakePortal portal;
+        portal.codes = codes;
+        portal.file = m_dir.filePath(QStringLiteral("portal.png"));
+        QVERIFY(whiteImage(50, 40).save(portal.file));
+        const QString name = QStringLiteral("fakeportal");
+        const auto cleanup = qScopeGuard([&] { QDBusConnection::disconnectFromBus(name); });
+        QDBusConnection bus = QDBusConnection::connectToBus(QDBusConnection::SessionBus, name);
+        QVERIFY(bus.registerObject(QStringLiteral("/org/freedesktop/portal/desktop"), &portal,
+                                   QDBusConnection::ExportAllSlots));
+        QVERIFY(bus.registerService(QStringLiteral("org.freedesktop.portal.Desktop")));
+
+        PortalCapture capture;
+        QSignalSpy finished(&capture, &PortalCapture::finished);
+        QSignalSpy chosen(&capture, &PortalCapture::chosen);
+        QSignalSpy failed(&capture, &PortalCapture::failed);
+        capture.start();
+        QTRY_COMPARE(finished.count() + chosen.count() + failed.count(), 1);
+        QCOMPARE(finished.count(), result == QLatin1String("finished") ? 1 : 0);
+        QCOMPARE(chosen.count(), result == QLatin1String("chosen") ? 1 : 0);
+        if (!failed.isEmpty())
+            QCOMPARE(failed.first().first().toString(), QString()); // the user's choice, no error
+        QCOMPARE(portal.interactive, interactive);
+        QCOMPARE(QFile::exists(portal.file), fileKept);
     }
 #endif
 

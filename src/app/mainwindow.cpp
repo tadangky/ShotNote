@@ -101,6 +101,12 @@ MainWindow::MainWindow(ScreenCapturer *capturer, Hotkeys *hotkeys, QWidget *pare
     statusBar()->addPermanentWidget(m_info);
 
     connect(m_capturer, &ScreenCapturer::captured, this, &MainWindow::onCaptured);
+    connect(m_capturer, &ScreenCapturer::chosen, this, [this](const QImage &image) {
+        if (!m_capturing)
+            return;
+        m_capturing = false;
+        openCapture(image);
+    });
     connect(m_capturer, &ScreenCapturer::failed, this, [this](const QString &message) {
         endCapture({});
         if (!message.isEmpty()) {

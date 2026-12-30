@@ -21,6 +21,10 @@ void ScreenCapturer::capture()
             portal->deleteLater();
             emit captured(splitDesktop(desktop));
         });
+        connect(portal, &PortalCapture::chosen, this, [this, portal](const QImage &image) {
+            portal->deleteLater();
+            emit chosen(image);
+        });
         connect(portal, &PortalCapture::failed, this, [this, portal](const QString &message) {
             portal->deleteLater();
             emit failed(message);

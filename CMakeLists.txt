@@ -104,7 +104,17 @@ if(BUILD_TESTING)
     target_link_libraries(test_shotnote PRIVATE capture_core Qt6::Test)
     target_compile_definitions(test_shotnote PRIVATE
         VI_QM="${CMAKE_CURRENT_BINARY_DIR}/shotnote_vi.qm")
-    add_test(NAME test_shotnote COMMAND test_shotnote)
+    set(test_bus "")
+    if(WITH_PORTAL)
+        target_link_libraries(test_shotnote PRIVATE Qt6::DBus)
+        target_compile_definitions(test_shotnote PRIVATE HAS_PORTAL)
+        # The fake portal needs a bus of its own, away from the desktop's real one.
+        find_program(DBUS_RUN_SESSION dbus-run-session)
+        if(DBUS_RUN_SESSION)
+            set(test_bus ${DBUS_RUN_SESSION} -- ${CMAKE_COMMAND} -E env SHOTNOTE_TEST_BUS=1)
+        endif()
+    endif()
+    add_test(NAME test_shotnote COMMAND ${test_bus} $<TARGET_FILE:test_shotnote>)
     set_tests_properties(test_shotnote PROPERTIES
         TIMEOUT 120
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen")

@@ -220,6 +220,25 @@ open the app again and grant the permission once more.
 </details>
 
 <details>
+<summary><b>Linux, Wayland: GNOME's own screenshot tool opens instead?</b></summary>
+
+GNOME asks for the screenshot permission only while the app has the focus, so a capture from the background is refused.
+ShotNote then opens GNOME's tool: take the picture there and it opens in ShotNote. GNOME also keeps a copy in its
+Screenshots folder. To allow ShotNote to take pictures silently when it was started at login, run this once:
+
+```bash
+gdbus call --session --dest org.freedesktop.impl.portal.PermissionStore \
+  --object-path /org/freedesktop/impl/portal/PermissionStore \
+  --method org.freedesktop.impl.portal.PermissionStore.SetPermission \
+  screenshot true screenshot shotnote "['yes']"
+```
+
+Use `"['no']"` to take the permission back. The name `shotnote` comes from the login entry; a copy started another way
+may have a different one.
+
+</details>
+
+<details>
 <summary><b>Linux: typing with Fcitx or IBus does not work?</b></summary>
 
 The official Qt packages, and so the AppImage, include a plugin for IBus but none for Fcitx. When `QT_IM_MODULE` asks
@@ -375,7 +394,7 @@ chmod +x ShotNote-1.0.1-x86_64.AppImage
 | `Document` | Original image, annotations and undo history. The original pixels are never changed. |
 | `Canvas` | Shows the document and turns mouse and keyboard input into undoable edits. |
 | `ScreenCapturer` | `QScreen::grabWindow` on Windows, macOS and X11. |
-| `PortalCapture` | xdg-desktop-portal on Wayland. Built with `WITH_PORTAL`, on by default on Linux only. |
+| `PortalCapture` | xdg-desktop-portal on Wayland; falls back to the desktop's own screenshot tool when refused. Built with `WITH_PORTAL`, on by default on Linux only. |
 | `RegionSelector` | One overlay per screen, so a selection cannot span two screens. Annotating there uses the same `Document` and `Canvas` as the window. |
 | `RegionBar` | The toolbar next to the selected area. |
 | `CapturePreview` | The small picture in the corner after a capture of the whole screen. |

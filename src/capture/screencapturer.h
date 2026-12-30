@@ -24,6 +24,7 @@ public:
 
 signals:
     void captured(const QList<ScreenShot> &shots);
+    void chosen(const QImage &image); // the user already picked the area in the desktop's tool
     void failed(const QString &message); // empty when the user declined
 };
 
