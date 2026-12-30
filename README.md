@@ -33,14 +33,14 @@ Arrows, circles, notes, numbers, pixelation — then paste it anywhere.
 
 | System | File | Status |
 | --- | --- | --- |
-| Windows 10 | **ShotNote-Setup-1.0.1.exe** (installer, no admin rights) | Tested |
-| Windows 11 | **ShotNote-Setup-1.0.1.exe** | Not tested yet |
+| Windows 10 | [**ShotNote-Setup-1.0.1.exe**](https://github.com/tadangky/ShotNote/releases/download/v1.0.1/ShotNote-Setup-1.0.1.exe) (installer, no admin rights) | Tested |
+| Windows 11 | [**ShotNote-Setup-1.0.1.exe**](https://github.com/tadangky/ShotNote/releases/download/v1.0.1/ShotNote-Setup-1.0.1.exe) | Not tested yet |
 | macOS 15, Apple Silicon | [**ShotNote-1.0.1-macOS.zip**](https://github.com/tadangky/ShotNote/releases/download/v1.0.1/ShotNote-1.0.1-macOS.zip) (unzip, drag `shotnote.app` into Applications) | Tested |
 | Linux, X11 | **ShotNote-1.0.1-x86_64.AppImage** (one file, Qt included) | Tested on Ubuntu 24.04 (GNOME, NVIDIA, two screens) |
 | Linux, Wayland | **ShotNote-1.0.1-x86_64.AppImage** | The window opens; capturing is not tested yet |
 
-The macOS version is on the [Releases](https://github.com/tadangky/ShotNote/releases) page. Windows and Linux are not
-released yet; until then, each of those files takes one command to make: see [Building](#building).
+The Windows and macOS versions are on the [Releases](https://github.com/tadangky/ShotNote/releases) page. Linux is not
+released yet; until then, the AppImage takes one command to make: see [Building](#building).
 
 Found a bug? Please report it under [Issues](https://github.com/tadangky/ShotNote/issues).
 

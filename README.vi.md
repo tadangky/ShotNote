@@ -33,14 +33,14 @@ Mũi tên, khoanh tròn, ghi chú, đánh số, làm mờ — xong thì dán và
 
 | Hệ điều hành | Tệp | Trạng thái |
 | --- | --- | --- |
-| Windows 10 | **ShotNote-Setup-1.0.1.exe** (bộ cài, không cần quyền quản trị) | Đã kiểm tra |
-| Windows 11 | **ShotNote-Setup-1.0.1.exe** | Chưa kiểm tra |
+| Windows 10 | [**ShotNote-Setup-1.0.1.exe**](https://github.com/tadangky/ShotNote/releases/download/v1.0.1/ShotNote-Setup-1.0.1.exe) (bộ cài, không cần quyền quản trị) | Đã kiểm tra |
+| Windows 11 | [**ShotNote-Setup-1.0.1.exe**](https://github.com/tadangky/ShotNote/releases/download/v1.0.1/ShotNote-Setup-1.0.1.exe) | Chưa kiểm tra |
 | macOS 15, Apple Silicon | [**ShotNote-1.0.1-macOS.zip**](https://github.com/tadangky/ShotNote/releases/download/v1.0.1/ShotNote-1.0.1-macOS.zip) (giải nén, kéo `shotnote.app` vào Applications) | Đã kiểm tra |
 | Linux, X11 | **ShotNote-1.0.1-x86_64.AppImage** (một tệp, đã kèm Qt) | Đã kiểm tra trên Ubuntu 24.04 (GNOME, NVIDIA, hai màn hình) |
 | Linux, Wayland | **ShotNote-1.0.1-x86_64.AppImage** | Mở được cửa sổ, chưa kiểm tra chụp màn hình |
 
-Bản macOS có trên trang [Releases](https://github.com/tadangky/ShotNote/releases). Bản Windows và Linux chưa được
-phát hành; trong lúc chờ, bạn tự tạo bằng một lệnh, xem [Dựng từ mã nguồn](#dựng-từ-mã-nguồn).
+Bản Windows và macOS có trên trang [Releases](https://github.com/tadangky/ShotNote/releases). Bản Linux chưa được
+phát hành; trong lúc chờ, bạn tự tạo AppImage bằng một lệnh, xem [Dựng từ mã nguồn](#dựng-từ-mã-nguồn).
 
 Gặp lỗi, bạn báo giúp tại [Issues](https://github.com/tadangky/ShotNote/issues).
 
