@@ -37,7 +37,7 @@ Arrows, circles, notes, numbers, pixelation — then paste it anywhere.
 | Windows 11 | [**ShotNote-Setup-1.0.1.exe**](https://github.com/tadangky/ShotNote/releases/download/v1.0.1/ShotNote-Setup-1.0.1.exe) | Not tested yet |
 | macOS 15, Apple Silicon | [**ShotNote-1.0.1-macOS.zip**](https://github.com/tadangky/ShotNote/releases/download/v1.0.1/ShotNote-1.0.1-macOS.zip) (unzip, drag `shotnote.app` into Applications) | Tested |
 | Linux, X11 | **ShotNote-1.0.1-x86_64.AppImage** (one file, Qt included) | Tested on Ubuntu 24.04 (GNOME, NVIDIA, two screens) |
-| Linux, Wayland | **ShotNote-1.0.1-x86_64.AppImage** | The window opens; capturing is not tested yet |
+| Linux, Wayland | **ShotNote-1.0.1-x86_64.AppImage** | Taking the picture works on Ubuntu 24.04 (GNOME, NVIDIA) once GNOME allows it, see the [FAQ](#faq); other desktops are not tested |
 
 The Windows and macOS versions are on the [Releases](https://github.com/tadangky/ShotNote/releases) page. Linux is not
 released yet; until then, the AppImage takes one command to make: see [Building](#building).
@@ -234,7 +234,10 @@ gdbus call --session --dest org.freedesktop.impl.portal.PermissionStore \
 ```
 
 Use `"['no']"` to take the permission back. The name `shotnote` comes from the login entry; a copy started another way
-may have a different one.
+may have a different one, or none. In that case "Allow" in GNOME's question covers every program without a known name.
+
+The short flash is GNOME's sign that it took a picture. ShotNote cannot turn it off; an X11 session ("Ubuntu on Xorg" on
+the login screen) has none.
 
 </details>
 

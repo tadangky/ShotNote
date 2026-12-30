@@ -37,7 +37,7 @@ Mũi tên, khoanh tròn, ghi chú, đánh số, làm mờ — xong thì dán và
 | Windows 11 | [**ShotNote-Setup-1.0.1.exe**](https://github.com/tadangky/ShotNote/releases/download/v1.0.1/ShotNote-Setup-1.0.1.exe) | Chưa kiểm tra |
 | macOS 15, Apple Silicon | [**ShotNote-1.0.1-macOS.zip**](https://github.com/tadangky/ShotNote/releases/download/v1.0.1/ShotNote-1.0.1-macOS.zip) (giải nén, kéo `shotnote.app` vào Applications) | Đã kiểm tra |
 | Linux, X11 | **ShotNote-1.0.1-x86_64.AppImage** (một tệp, đã kèm Qt) | Đã kiểm tra trên Ubuntu 24.04 (GNOME, NVIDIA, hai màn hình) |
-| Linux, Wayland | **ShotNote-1.0.1-x86_64.AppImage** | Mở được cửa sổ, chưa kiểm tra chụp màn hình |
+| Linux, Wayland | **ShotNote-1.0.1-x86_64.AppImage** | Chụp được trên Ubuntu 24.04 (GNOME, NVIDIA) sau khi GNOME cho phép, xem phần hỏi đáp bên dưới; chưa kiểm tra desktop khác |
 
 Bản Windows và macOS có trên trang [Releases](https://github.com/tadangky/ShotNote/releases). Bản Linux chưa được
 phát hành; trong lúc chờ, bạn tự tạo AppImage bằng một lệnh, xem [Dựng từ mã nguồn](#dựng-từ-mã-nguồn).
@@ -231,7 +231,11 @@ gdbus call --session --dest org.freedesktop.impl.portal.PermissionStore \
 ```
 
 Dùng `"['no']"` để thu hồi quyền. Tên `shotnote` lấy từ mục khởi động cùng máy; bản được mở theo cách khác có thể mang
-tên khác.
+tên khác hoặc không có tên. Khi không có tên, bấm "Cho phép" trong câu hỏi của GNOME là cho phép mọi chương trình không
+xác định được tên.
+
+Màn hình nháy một cái là dấu hiệu GNOME vừa chụp. ShotNote không tắt được hiệu ứng này; phiên X11 ("Ubuntu on Xorg" ở màn
+hình đăng nhập) thì không có.
 
 </details>
 
