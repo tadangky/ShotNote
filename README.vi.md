@@ -7,7 +7,7 @@
 Chụp màn hình, quét chọn một vùng và chú thích ngay tại chỗ.<br>
 Mũi tên, khoanh tròn, ghi chú, đánh số, làm mờ — xong thì dán vào bất cứ đâu.
 
-![Phiên bản](https://img.shields.io/badge/phi%C3%AAn_b%E1%BA%A3n-1.0.1-1E88E5)
+![Phiên bản](https://img.shields.io/badge/phi%C3%AAn_b%E1%BA%A3n-1.0.2-1E88E5)
 ![C++17](https://img.shields.io/badge/C%2B%2B-17-00599C)
 ![Qt 6](https://img.shields.io/badge/Qt-6-41CD52)
 ![Giấy phép MIT](https://img.shields.io/badge/gi%E1%BA%A5y_ph%C3%A9p-MIT-blue)
@@ -33,14 +33,14 @@ Mũi tên, khoanh tròn, ghi chú, đánh số, làm mờ — xong thì dán và
 
 | Hệ điều hành | Tệp | Trạng thái |
 | --- | --- | --- |
-| Windows 10 | [**ShotNote-Setup-1.0.1.exe**](https://github.com/tadangky/ShotNote/releases/download/v1.0.1/ShotNote-Setup-1.0.1.exe) (bộ cài, không cần quyền quản trị) | Đã kiểm tra |
-| Windows 11 | [**ShotNote-Setup-1.0.1.exe**](https://github.com/tadangky/ShotNote/releases/download/v1.0.1/ShotNote-Setup-1.0.1.exe) | Chưa kiểm tra |
+| Windows 10 | [**ShotNote-Setup-1.0.2.exe**](https://github.com/tadangky/ShotNote/releases/download/v1.0.2/ShotNote-Setup-1.0.2.exe) (bộ cài, không cần quyền quản trị) | Đã kiểm tra |
+| Windows 11 | [**ShotNote-Setup-1.0.2.exe**](https://github.com/tadangky/ShotNote/releases/download/v1.0.2/ShotNote-Setup-1.0.2.exe) | Chưa kiểm tra |
 | macOS 15, Apple Silicon | [**ShotNote-1.0.1-macOS.zip**](https://github.com/tadangky/ShotNote/releases/download/v1.0.1/ShotNote-1.0.1-macOS.zip) (giải nén, kéo `shotnote.app` vào Applications) | Đã kiểm tra |
-| Linux, X11 | **ShotNote-1.0.1-x86_64.AppImage** (một tệp, đã kèm Qt) | Đã kiểm tra trên Ubuntu 24.04 (GNOME, NVIDIA, hai màn hình) |
-| Linux, Wayland | **ShotNote-1.0.1-x86_64.AppImage** | Chụp được trên Ubuntu 24.04 (GNOME, NVIDIA) sau khi GNOME cho phép, xem phần hỏi đáp bên dưới; chưa kiểm tra desktop khác |
+| Linux, X11 | [**ShotNote-1.0.2-x86_64.AppImage**](https://github.com/tadangky/ShotNote/releases/download/v1.0.2/ShotNote-1.0.2-x86_64.AppImage) (một tệp, đã kèm Qt) | Đã kiểm tra trên Ubuntu 24.04 (GNOME, NVIDIA, hai màn hình) |
+| Linux, Wayland | [**ShotNote-1.0.2-x86_64.AppImage**](https://github.com/tadangky/ShotNote/releases/download/v1.0.2/ShotNote-1.0.2-x86_64.AppImage) | Chụp được trên Ubuntu 24.04 (GNOME, NVIDIA) sau khi GNOME cho phép, xem phần hỏi đáp bên dưới; chưa kiểm tra desktop khác |
 
-Bản Windows và macOS có trên trang [Releases](https://github.com/tadangky/ShotNote/releases). Bản Linux chưa được
-phát hành; trong lúc chờ, bạn tự tạo AppImage bằng một lệnh, xem [Dựng từ mã nguồn](#dựng-từ-mã-nguồn).
+Tất cả có trên trang [Releases](https://github.com/tadangky/ShotNote/releases). Bản macOS vẫn là 1.0.1, vì 1.0.2 chỉ
+thay đổi phần Linux. Muốn tự tạo bản cài, xem [Dựng từ mã nguồn](#dựng-từ-mã-nguồn).
 
 Gặp lỗi, bạn báo giúp tại [Issues](https://github.com/tadangky/ShotNote/issues).
 
@@ -194,7 +194,7 @@ scripts/app.sh shortcut off   # trả phím lại cho công cụ chụp của GN
 
 Phím mở bản trong `build`, nên hãy chạy lại `shortcut on` sau khi chuyển thư mục mã nguồn, và chạy `shortcut off`
 trước khi xóa thư mục. `Shift+PrintScreen` và `Alt+PrintScreen` vẫn giữ chức năng của GNOME. Với AppImage, gán phím
-trong cài đặt hệ thống cho lệnh `<đường dẫn>/ShotNote-1.0.1-x86_64.AppImage --region`.
+trong cài đặt hệ thống cho lệnh `<đường dẫn>/ShotNote-1.0.2-x86_64.AppImage --region`.
 
 ## Hỏi đáp
 
@@ -271,6 +271,12 @@ Mục khởi động cùng máy nằm ở `HKCU\Software\Microsoft\Windows\Curre
 </details>
 
 ## Có gì mới
+
+**1.0.2** (30/12/2026)
+
+- Linux, Wayland: chụp được trên GNOME. Khi GNOME từ chối lệnh chụp từ nền, công cụ chụp của GNOME mở ra và ảnh được đưa
+  vào ShotNote. Phần [Hỏi đáp](#hỏi-đáp) có cách cho phép chụp thẳng.
+- Windows, macOS và X11 không thay đổi.
 
 **1.0.1** (29/12/2026)
 
@@ -367,8 +373,8 @@ khi phát hành.
 dùng chỉ cần cấp quyền chạy:
 
 ```sh
-chmod +x ShotNote-1.0.1-x86_64.AppImage
-./ShotNote-1.0.1-x86_64.AppImage
+chmod +x ShotNote-1.0.2-x86_64.AppImage
+./ShotNote-1.0.2-x86_64.AppImage
 ```
 
 - Lệnh tải [linuxdeploy](https://github.com/linuxdeploy/linuxdeploy), plugin Qt của nó và AppImage runtime vào

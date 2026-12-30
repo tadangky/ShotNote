@@ -7,7 +7,7 @@
 Take a screenshot, drag over an area and mark it up right where it is.<br>
 Arrows, circles, notes, numbers, pixelation — then paste it anywhere.
 
-![Version](https://img.shields.io/badge/version-1.0.1-1E88E5)
+![Version](https://img.shields.io/badge/version-1.0.2-1E88E5)
 ![C++17](https://img.shields.io/badge/C%2B%2B-17-00599C)
 ![Qt 6](https://img.shields.io/badge/Qt-6-41CD52)
 ![MIT License](https://img.shields.io/badge/license-MIT-blue)
@@ -33,14 +33,14 @@ Arrows, circles, notes, numbers, pixelation — then paste it anywhere.
 
 | System | File | Status |
 | --- | --- | --- |
-| Windows 10 | [**ShotNote-Setup-1.0.1.exe**](https://github.com/tadangky/ShotNote/releases/download/v1.0.1/ShotNote-Setup-1.0.1.exe) (installer, no admin rights) | Tested |
-| Windows 11 | [**ShotNote-Setup-1.0.1.exe**](https://github.com/tadangky/ShotNote/releases/download/v1.0.1/ShotNote-Setup-1.0.1.exe) | Not tested yet |
+| Windows 10 | [**ShotNote-Setup-1.0.2.exe**](https://github.com/tadangky/ShotNote/releases/download/v1.0.2/ShotNote-Setup-1.0.2.exe) (installer, no admin rights) | Tested |
+| Windows 11 | [**ShotNote-Setup-1.0.2.exe**](https://github.com/tadangky/ShotNote/releases/download/v1.0.2/ShotNote-Setup-1.0.2.exe) | Not tested yet |
 | macOS 15, Apple Silicon | [**ShotNote-1.0.1-macOS.zip**](https://github.com/tadangky/ShotNote/releases/download/v1.0.1/ShotNote-1.0.1-macOS.zip) (unzip, drag `shotnote.app` into Applications) | Tested |
-| Linux, X11 | **ShotNote-1.0.1-x86_64.AppImage** (one file, Qt included) | Tested on Ubuntu 24.04 (GNOME, NVIDIA, two screens) |
-| Linux, Wayland | **ShotNote-1.0.1-x86_64.AppImage** | Taking the picture works on Ubuntu 24.04 (GNOME, NVIDIA) once GNOME allows it, see the [FAQ](#faq); other desktops are not tested |
+| Linux, X11 | [**ShotNote-1.0.2-x86_64.AppImage**](https://github.com/tadangky/ShotNote/releases/download/v1.0.2/ShotNote-1.0.2-x86_64.AppImage) (one file, Qt included) | Tested on Ubuntu 24.04 (GNOME, NVIDIA, two screens) |
+| Linux, Wayland | [**ShotNote-1.0.2-x86_64.AppImage**](https://github.com/tadangky/ShotNote/releases/download/v1.0.2/ShotNote-1.0.2-x86_64.AppImage) | Taking the picture works on Ubuntu 24.04 (GNOME, NVIDIA) once GNOME allows it, see the [FAQ](#faq); other desktops are not tested |
 
-The Windows and macOS versions are on the [Releases](https://github.com/tadangky/ShotNote/releases) page. Linux is not
-released yet; until then, the AppImage takes one command to make: see [Building](#building).
+All versions are on the [Releases](https://github.com/tadangky/ShotNote/releases) page. macOS stays at 1.0.1, because
+1.0.2 only changes Linux. To make a package yourself, see [Building](#building).
 
 Found a bug? Please report it under [Issues](https://github.com/tadangky/ShotNote/issues).
 
@@ -198,7 +198,7 @@ scripts/app.sh shortcut off   # give the key back to GNOME's screenshot tool
 
 It starts the copy in `build`, so run `shortcut on` again after moving the source folder, and `shortcut off`
 before deleting it. `Shift+PrintScreen` and `Alt+PrintScreen` keep their GNOME functions. For the AppImage, bind a key
-in the system settings to `<path>/ShotNote-1.0.1-x86_64.AppImage --region`.
+in the system settings to `<path>/ShotNote-1.0.2-x86_64.AppImage --region`.
 
 ## FAQ
 
@@ -266,6 +266,12 @@ First turn off **Start with the computer** in the File menu, then quit the app.
 </details>
 
 ## What's new
+
+**1.0.2** (30/12/2026)
+
+- Linux, Wayland: capturing works on GNOME. When GNOME refuses a capture from the background, its own screenshot tool
+  opens and the picture goes to ShotNote. The [FAQ](#faq) tells how to allow captures without that step.
+- No changes for Windows, macOS and X11.
 
 **1.0.1** (29/12/2026)
 
@@ -366,8 +372,8 @@ before a release.
 Qt. Users only need to make it executable:
 
 ```sh
-chmod +x ShotNote-1.0.1-x86_64.AppImage
-./ShotNote-1.0.1-x86_64.AppImage
+chmod +x ShotNote-1.0.2-x86_64.AppImage
+./ShotNote-1.0.2-x86_64.AppImage
 ```
 
 - The command downloads [linuxdeploy](https://github.com/linuxdeploy/linuxdeploy), its Qt plugin and the AppImage
